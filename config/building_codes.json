@@ -1,0 +1,317 @@
+{
+  "schema_version": "1.0.0",
+  "standards": [
+    "IS 875 (Part 3):2015",
+    "ASCE 7-22",
+    "FEMA P-55"
+  ],
+  "units": {
+    "length": "m",
+    "velocity": "m/s",
+    "density": "kg/m^3",
+    "gravity": "m/s^2",
+    "pressure": "kPa",
+    "force": "kN",
+    "moment": "kN*m",
+    "angle": "deg",
+    "mass": "kg",
+    "time": "s"
+  },
+  "physical_constants": {
+    "air_density_standard_kg_m3": 1.225,
+    "air_density_is875_kg_m3": 1.2,
+    "seawater_density_kg_m3": 1025.0,
+    "gravity_m_s2": 9.81,
+    "seawater_specific_weight_kN_m3": 10.05525,
+    "von_karman_constant": 0.4,
+    "reference_height_m": 10.0,
+    "asce_pressure_coeff_si": 0.613,
+    "is875_pressure_coeff_si": 0.6
+  },
+  "wind_codes": {
+    "is875_part3": {
+      "basic_wind_speeds_m_s": {
+        "gujarat_saurashtra_coast": 50.0,
+        "east_coast_cyclone_belt": 50.0,
+        "mumbai_konkan_coast": 44.0,
+        "goa_karnataka_kerala_coast": 39.0,
+        "inland_moderate": 39.0,
+        "inland_low": 33.0
+      },
+      "risk_factor_k1": {
+        "general_50yr": 1.0,
+        "important_100yr_vb44": 1.07,
+        "important_100yr_vb50": 1.08,
+        "temporary_5yr": 0.82
+      },
+      "topography_factor_k3_default": 1.0,
+      "cyclonic_importance_k4": {
+        "post_cyclone_critical": 1.3,
+        "industrial": 1.15,
+        "general_structures": 1.0
+      },
+      "directionality_factor_kd": {
+        "cyclonic_region": 1.0,
+        "non_cyclonic_rectangular": 0.9,
+        "non_cyclonic_circular": 1.0
+      },
+      "area_averaging_factor_ka": {
+        "lt_10_m2": 1.0,
+        "25_m2": 0.9,
+        "gt_100_m2": 0.8
+      },
+      "combination_factor_kc": 0.9,
+      "min_design_pressure_ratio": 0.7
+    },
+    "asce7_22": {
+      "gust_effect_factor_rigid_G": 0.85,
+      "directionality_factor_kd": {
+        "buildings_mwfrs": 0.85,
+        "buildings_cc": 0.85,
+        "circular_chimneys_tanks": 0.95
+      },
+      "topographic_factor_kzt_default": 1.0,
+      "ground_elevation_factor_ke_sea_level": 1.0,
+      "kz_formula_multiplier": 2.01
+    }
+  },
+  "terrain_profiles": {
+    "coastal": {
+      "is875_category": 1,
+      "asce7_exposure": "D",
+      "roughness_length_z0_m": 0.005,
+      "gust_alpha_hat": 11.5,
+      "power_law_exponent_alpha": 0.087,
+      "z_min_m": 2.1,
+      "z_min_kz_asce_m": 4.57,
+      "gradient_height_zg_m": 213.4,
+      "is875_k2_table": {
+        "10": 1.05,
+        "15": 1.09,
+        "20": 1.12,
+        "30": 1.15,
+        "50": 1.2,
+        "100": 1.26,
+        "150": 1.3,
+        "200": 1.32
+      }
+    },
+    "open": {
+      "is875_category": 2,
+      "asce7_exposure": "C",
+      "roughness_length_z0_m": 0.02,
+      "gust_alpha_hat": 9.5,
+      "power_law_exponent_alpha": 0.105,
+      "z_min_m": 4.6,
+      "z_min_kz_asce_m": 4.57,
+      "gradient_height_zg_m": 274.3,
+      "is875_k2_table": {
+        "10": 1.0,
+        "15": 1.05,
+        "20": 1.07,
+        "30": 1.12,
+        "50": 1.17,
+        "100": 1.24,
+        "150": 1.28,
+        "200": 1.3
+      }
+    },
+    "urban": {
+      "is875_category": 4,
+      "asce7_exposure": "B",
+      "roughness_length_z0_m": 0.7,
+      "gust_alpha_hat": 7.0,
+      "power_law_exponent_alpha": 0.143,
+      "z_min_m": 9.1,
+      "z_min_kz_asce_m": 9.14,
+      "gradient_height_zg_m": 365.8,
+      "is875_k2_table": {
+        "10": 0.8,
+        "15": 0.8,
+        "20": 0.8,
+        "30": 0.97,
+        "50": 1.1,
+        "100": 1.2,
+        "150": 1.24,
+        "200": 1.27
+      }
+    }
+  },
+  "pressure_coefficients_cp": {
+    "sign_convention": {
+      "positive": "inward_pressure",
+      "negative": "outward_suction"
+    },
+    "edge_zone_width_rule": {
+      "width_fraction": 0.1,
+      "height_fraction": 0.4,
+      "min_width_fraction": 0.04,
+      "absolute_min_m": 0.9
+    },
+    "internal_pressure": {
+      "is875_cpi": {
+        "enclosed_low_permeability": 0.2,
+        "medium_permeability": 0.5,
+        "breached_dominant_opening": 0.7
+      },
+      "asce7_gcpi": {
+        "enclosed": 0.18,
+        "partially_enclosed_breached": 0.55
+      }
+    },
+    "walls": {
+      "windward": {
+        "mwfrs": 0.8,
+        "local_cladding": 0.9
+      },
+      "side": {
+        "mwfrs": -0.7,
+        "local_cladding": -0.9
+      },
+      "leeward_by_L_over_B": [
+        { "L_over_B": 1.0, "mwfrs": -0.5, "local_cladding": -0.7 },
+        { "L_over_B": 2.0, "mwfrs": -0.3, "local_cladding": -0.5 },
+        { "L_over_B": 4.0, "mwfrs": -0.2, "local_cladding": -0.4 }
+      ],
+      "corner_zone5": {
+        "low_rise_h_le_18m": -1.4,
+        "high_rise_h_gt_18m": -2.0
+      }
+    },
+    "flat_roof": {
+      "windward_edge_zone2": {
+        "mwfrs": -1.0,
+        "local_cladding": -1.8
+      },
+      "interior_zone1": {
+        "mwfrs": -0.8,
+        "local_cladding": -1.0
+      },
+      "leeward_zone1_prime": {
+        "mwfrs": -0.4,
+        "local_cladding": -0.7
+      },
+      "corner_zone3": {
+        "mwfrs": -1.4,
+        "local_cladding": -2.8
+      }
+    },
+    "pitched_roof_by_angle_deg": [
+      { "angle_deg": 0, "windward_min": -1.0, "windward_max": -0.8, "leeward": -0.5, "corner_local": -2.8 },
+      { "angle_deg": 10, "windward_min": -0.9, "windward_max": -0.7, "leeward": -0.5, "corner_local": -2.4 },
+      { "angle_deg": 15, "windward_min": -0.7, "windward_max": -0.5, "leeward": -0.5, "corner_local": -2.2 },
+      { "angle_deg": 20, "windward_min": -0.4, "windward_max": -0.2, "leeward": -0.6, "corner_local": -2.0 },
+      { "angle_deg": 30, "windward_min": -0.2, "windward_max": 0.2, "leeward": -0.6, "corner_local": -1.7 },
+      { "angle_deg": 45, "windward_min": 0.3, "windward_max": 0.4, "leeward": -0.6, "corner_local": -1.5 },
+      { "angle_deg": 60, "windward_min": 0.6, "windward_max": 0.7, "leeward": -0.6, "corner_local": -1.4 }
+    ]
+  },
+  "failure_thresholds_kpa": {
+    "glass_facades": {
+      "annealed_6mm": {
+        "onset_kpa": 1.5,
+        "ultimate_kpa": 2.2,
+        "triggers_internal_breach": true
+      },
+      "tempered_curtain_wall_8_10mm": {
+        "onset_kpa": 2.5,
+        "ultimate_kpa": 3.8,
+        "triggers_internal_breach": true
+      },
+      "cyclone_laminated_igu_12mm_plus": {
+        "onset_kpa": 4.0,
+        "ultimate_kpa": 6.0,
+        "triggers_internal_breach": true
+      }
+    },
+    "roof_panels": {
+      "corrugated_metal_standard_screws": {
+        "onset_kpa": 1.2,
+        "ultimate_kpa": 2.0
+      },
+      "standing_seam_cyclone_clips": {
+        "onset_kpa": 2.5,
+        "ultimate_kpa": 3.8
+      },
+      "tiles_unclipped": {
+        "onset_kpa": 1.0,
+        "ultimate_kpa": 1.4
+      },
+      "tiles_mechanically_fastened": {
+        "onset_kpa": 2.2,
+        "ultimate_kpa": 2.8
+      },
+      "rcc_slab_cast_in_situ": {
+        "onset_kpa": 6.5,
+        "ultimate_kpa": 9.5,
+        "typical_dead_load_kpa": 3.75
+      }
+    }
+  },
+  "storm_surge": {
+    "velocity_froude_coeff_default": 0.7,
+    "velocity_froude_coeff_range": [0.5, 1.5],
+    "breaking_wave_height_ratio_Hb_over_ds": 0.78,
+    "hydrodynamic_drag_coeff_cdw": {
+      "circular_column": 1.2,
+      "square_column": 2.0,
+      "solid_wall_min": 1.25,
+      "solid_wall_max": 2.0
+    },
+    "breaking_wave_coeff_cdb": {
+      "circular_column": 1.75,
+      "square_column": 2.25
+    },
+    "debris_impact": {
+      "standard_mass_kg": 450.0,
+      "impact_duration_s": 0.03
+    },
+    "lever_arm_ratios_z_over_ds": {
+      "hydrostatic": 0.3333,
+      "hydrodynamic_uniform": 0.5,
+      "breaking_wave": 1.0
+    }
+  },
+  "mitigation_multipliers": {
+    "combined_floor": 0.35,
+    "corner_chamfer_by_ratio_c_over_B": [
+      { "ratio": 0.0, "label": "sharp", "drag": 1.0, "uplift": 1.0, "corner_suction": 1.0, "surge": 1.0 },
+      { "ratio": 0.05, "label": "chamfer_5pct", "drag": 0.85, "uplift": 0.95, "corner_suction": 0.88, "surge": 0.92 },
+      { "ratio": 0.1, "label": "chamfer_10pct_optimal", "drag": 0.75, "uplift": 0.9, "corner_suction": 0.8, "surge": 0.85 },
+      { "ratio": 0.15, "label": "chamfer_15pct_or_rounded", "drag": 0.7, "uplift": 0.88, "corner_suction": 0.72, "surge": 0.75 }
+    ],
+    "tapering_by_ratio_tau": [
+      { "tau": 0.0, "label": "prismatic", "drag": 1.0, "uplift": 1.0, "corner_suction": 1.0, "crosswind_vortex": 1.0 },
+      { "tau": 0.25, "label": "moderate_taper", "drag": 0.88, "uplift": 0.94, "corner_suction": 0.9, "crosswind_vortex": 0.75 },
+      { "tau": 0.45, "label": "aggressive_taper", "drag": 0.78, "uplift": 0.88, "corner_suction": 0.82, "crosswind_vortex": 0.65 }
+    ],
+    "roof_geometry": {
+      "flat_0deg": { "drag": 1.0, "uplift": 1.0, "corner_suction": 1.0 },
+      "flat_with_parapet": { "drag": 1.04, "uplift": 0.85, "corner_suction": 0.78 },
+      "gable_15deg": { "drag": 1.03, "uplift": 0.85, "corner_suction": 0.82 },
+      "gable_30deg": { "drag": 1.08, "uplift": 0.68, "corner_suction": 0.65 },
+      "gable_45deg": { "drag": 1.18, "uplift": 0.6, "corner_suction": 0.58 },
+      "hip_30deg": { "drag": 0.96, "uplift": 0.55, "corner_suction": 0.58 }
+    },
+    "stilts_elevated_base": {
+      "none_ground_bearing": {
+        "drag": 1.0,
+        "uplift": 1.0,
+        "hydrostatic_wall": 1.0,
+        "hydrodynamic_surge": 1.0
+      },
+      "square_rcc_stilts": {
+        "drag": 0.95,
+        "uplift": 1.08,
+        "hydrostatic_wall": 0.0,
+        "hydrodynamic_surge": 0.28
+      },
+      "circular_rcc_stilts": {
+        "drag": 0.92,
+        "uplift": 1.06,
+        "hydrostatic_wall": 0.0,
+        "hydrodynamic_surge": 0.18
+      }
+    }
+  }
+}
