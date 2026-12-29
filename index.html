@@ -1,0 +1,153 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#111a24">
+    <title>Windform — Building Wind Study</title>
+    <link rel="stylesheet" href="styles.css">
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Windform home">
+        <span class="brand-mark" aria-hidden="true"><i></i><i></i><i></i></span>
+        <span>windform<span class="brand-period">.</span></span>
+      </a>
+      <div class="topbar-note"><span class="status-dot"></span> CONCEPTUAL DESIGN STUDY</div>
+      <a class="topbar-link" href="#method">Methodology <span aria-hidden="true">↗</span></a>
+    </header>
+
+    <main class="app-shell">
+      <section class="intro">
+        <div class="eyebrow"><span>01</span> ENVIRONMENTAL DESIGN TOOL</div>
+        <h1>Design with the<br><span>wind in mind.</span></h1>
+        <p>Explore how wind and severe weather interact with a building massing. Adjust a scenario to see a simplified, illustrative study.</p>
+      </section>
+
+      <section class="workspace" aria-label="Wind simulation workspace">
+        <aside class="control-panel">
+          <div class="panel-heading">
+            <div>
+              <span class="section-kicker">STUDY PARAMETERS</span>
+              <h2>Set your conditions</h2>
+            </div>
+            <span class="step-badge">01 / 02</span>
+          </div>
+
+          <form id="simulation-form">
+            <fieldset>
+              <legend><span class="legend-icon">◌</span> Weather scenario</legend>
+              <label class="field-label" for="scenario">Atmospheric conditions</label>
+              <select id="scenario" name="scenario">
+                <option value="steady">Steady breeze · clear</option>
+                <option value="gust">Gust front · showers</option>
+                <option value="storm">Severe storm · heavy rain</option>
+              </select>
+              <p class="field-hint" id="scenario-hint">Typical, steady conditions with no precipitation.</p>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="legend-icon">↗</span> Wind profile</legend>
+              <div class="field-row">
+                <div>
+                  <label class="field-label" for="wind-speed">Reference speed</label>
+                  <div class="input-with-unit"><input id="wind-speed" name="windSpeed" type="number" min="1" max="90" value="28" required><span>m/s</span></div>
+                </div>
+                <div>
+                  <label class="field-label" for="wind-direction">Coming from</label>
+                  <div class="input-with-unit"><input id="wind-direction" name="direction" type="number" min="0" max="359" value="270" required><span>°</span></div>
+                </div>
+              </div>
+              <label class="field-label" for="exposure">Surrounding terrain</label>
+              <select id="exposure" name="exposure">
+                <option value="urban">Dense urban</option>
+                <option value="suburban">Suburban</option>
+                <option value="open" selected>Open terrain</option>
+                <option value="coastal">Exposed coastal</option>
+              </select>
+              <p class="field-hint">Terrain adjusts the illustrative wind speed at the site.</p>
+            </fieldset>
+
+            <fieldset>
+              <legend><span class="legend-icon">▱</span> Building massing</legend>
+              <div class="field-row">
+                <div>
+                  <label class="field-label" for="height">Height</label>
+                  <div class="input-with-unit"><input id="height" name="height" type="number" min="3" max="300" value="42" required><span>m</span></div>
+                </div>
+                <div>
+                  <label class="field-label" for="width">Facade width</label>
+                  <div class="input-with-unit"><input id="width" name="width" type="number" min="3" max="250" value="36" required><span>m</span></div>
+                </div>
+              </div>
+              <div>
+                <label class="field-label" for="length">Building depth</label>
+                <div class="input-with-unit"><input id="length" name="length" type="number" min="3" max="250" value="24" required><span>m</span></div>
+              </div>
+            </fieldset>
+
+            <button class="run-button" type="submit"><span>Run wind study</span><span aria-hidden="true">↗</span></button>
+            <p class="form-error" id="form-error" role="alert" hidden></p>
+          </form>
+          <div class="safety-note"><span aria-hidden="true">ⓘ</span><p>Early-stage exploration only. Not a substitute for site-specific analysis or a qualified engineer.</p></div>
+        </aside>
+
+        <section class="results-panel" aria-label="Simulation results" aria-live="polite">
+          <div class="results-topline">
+            <div><span class="section-kicker">WIND FIELD / TOP VIEW</span><h2 id="study-title">Open terrain · steady breeze</h2></div>
+            <span class="live-badge"><span></span> SIMULATED</span>
+          </div>
+          <div class="wind-map">
+            <svg id="wind-map" viewBox="0 0 720 380" role="img" aria-labelledby="map-title map-desc">
+              <title id="map-title">Illustrative wind field around a building footprint</title>
+              <desc id="map-desc">Animated arrows indicate wind direction. A highlighted building footprint is surrounded by simplified flow paths.</desc>
+              <defs>
+                <pattern id="grid" width="36" height="36" patternUnits="userSpaceOnUse">
+                  <path d="M 36 0 L 0 0 0 36" fill="none" stroke="#29404b" stroke-width="0.7"/>
+                </pattern>
+                <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+                  <path d="M0,0 L0,6 L7,3 z" fill="#6fe0cc"/>
+                </marker>
+              </defs>
+              <rect width="720" height="380" fill="#15232c"/>
+              <rect width="720" height="380" fill="url(#grid)" opacity=".75"/>
+              <g class="site-context" aria-hidden="true">
+                <path d="M60 282h155v-45h48v45h32M487 82h168v48h-35v36h-82v-24h-51zM90 74h42v24h-42z" fill="#21353d" stroke="#344c54"/>
+                <circle cx="74" cy="142" r="13" fill="#284940"/><circle cx="111" cy="153" r="9" fill="#284940"/>
+                <circle cx="620" cy="260" r="14" fill="#284940"/><circle cx="659" cy="280" r="10" fill="#284940"/>
+                <text x="34" y="346" class="map-label">SITE PLAN / ILLUSTRATIVE</text>
+              </g>
+              <g id="flow-lines" class="flow-lines" aria-hidden="true"></g>
+              <g id="building" class="building" aria-hidden="true">
+                <rect x="273" y="112" width="174" height="156" rx="3" class="building-shadow"/>
+                <rect x="266" y="105" width="174" height="156" rx="3" class="building-face"/>
+                <path d="M283 122h140M283 137h140M283 152h140M283 167h140M283 182h140M283 197h140M283 212h140M283 227h140M283 242h140" class="roof-lines"/>
+                <path d="M283 122v120M303 122v120M323 122v120M343 122v120M363 122v120M383 122v120M403 122v120M423 122v120" class="roof-lines"/>
+                <text x="353" y="181" text-anchor="middle" class="building-label">BUILDING</text>
+                <text x="353" y="199" text-anchor="middle" class="building-size" id="map-dimensions">36 × 24 m</text>
+              </g>
+              <g class="compass" aria-hidden="true"><path d="M666 45l-6 15 6-4 6 4z" fill="#eff4ee"/><text x="666" y="75" text-anchor="middle">N</text></g>
+              <g id="wind-direction-label" class="wind-direction-label" aria-hidden="true"><circle cx="0" cy="0" r="14"/><text x="0" y="4" text-anchor="middle">W</text></g>
+            </svg>
+            <div class="map-legend"><span><i class="legend-wind"></i> Wind flow</span><span><i class="legend-building"></i> Building massing</span><span id="rain-legend">Precipitation: none</span></div>
+          </div>
+
+          <div class="metrics-heading"><div><span class="section-kicker">STUDY OUTPUT</span><h2>At a glance</h2></div><span class="metric-note">Illustrative estimates</span></div>
+          <div class="metrics-grid">
+            <article class="metric-card primary"><span class="metric-label">PEAK ROOF-LEVEL SPEED</span><div><strong id="peak-speed">—</strong><span>m/s</span></div><p id="gust-summary">Including scenario gust factor</p></article>
+            <article class="metric-card"><span class="metric-label">REFERENCE PRESSURE</span><div><strong id="pressure">—</strong><span>kPa</span></div><p>Peak velocity pressure</p></article>
+            <article class="metric-card"><span class="metric-label">FACADE FORCE*</span><div><strong id="facade-force">—</strong><span>kN</span></div><p id="facade-area">Windward facade · — m²</p></article>
+          </div>
+          <p class="results-footnote">*Simplified estimate across the windward facade only; local effects and code factors are not included.</p>
+        </section>
+      </section>
+
+      <section class="methodology" id="method">
+        <div><span class="section-kicker">ABOUT THIS STUDY</span><h2>A starting point, not a final answer.</h2></div>
+        <p>This browser-based concept uses a simplified velocity-pressure relationship, broad terrain and weather multipliers, and an illustrative flow diagram. It does not use live forecasts, computational fluid dynamics, building codes, or structural design factors. Consult local standards and qualified wind engineers before making design or safety decisions.</p>
+      </section>
+      <footer><span>WINDFORM <span class="brand-period">·</span> WIND + WEATHER EXPLORATION</span><span>DESIGN STUDY TOOL <span class="footer-divider">/</span> NOT FOR CONSTRUCTION</span></footer>
+    </main>
+  </body>
+</html>
