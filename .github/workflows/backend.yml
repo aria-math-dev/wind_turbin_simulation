@@ -1,0 +1,25 @@
+name: Backend tests
+on:
+  push:
+    branches: [codex/wind-surge-backend, main]
+    paths: ['backend/**', 'config/building_codes.json', '.github/workflows/backend.yml']
+  pull_request:
+    paths: ['backend/**', 'config/building_codes.json']
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          python -m venv .venv
+          .venv/bin/python -m pip install -r backend/requirements.txt
+          .venv/bin/python -m pip check
+          .venv/bin/python -m pytest -v -s backend/tests
