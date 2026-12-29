@@ -22,7 +22,7 @@ def profile(z, wind):
 
 def flow_field(mesh, wind):
     # Staggered fluxes, fixed inlet/outlet flow and zero normal flux on solids.
-    length, width, height = mesh.extents
+    length, width, height = np.maximum(mesh.extents, 1e-6)
     delta = np.array([length / 10, width / 10, height / 16])
     axes = [(np.arange(n) + 0.5 - offset) * step
             for n, offset, step in zip(SHAPE, (19, 16, 0), delta)]
@@ -46,7 +46,7 @@ def flow_field(mesh, wind):
         links.append((a, b, weight))
     source[solid] = 0
     diagonal[diagonal == 0] = 1
-    # Weighted Jacobi for the perturbation potential.
+    # Weighted Jacobi for the pressure-like perturbation potential (u = u_inlet - grad(phi)).
     for _ in range(96):
         rhs = source.copy()
         for a, b, weight in links:
@@ -56,7 +56,7 @@ def flow_field(mesh, wind):
     velocity = np.zeros((*SHAPE, 3))
     for axis, (a, b, weight) in enumerate(links):
         field = velocity[..., axis]
-        flux = (phi[b] - phi[a]) / delta[axis]
+        flux = (phi[a] - phi[b]) / delta[axis]
         if axis == 0:
             flux += inlet[a]
             field[[0, -1]] = inlet[[0, -1]] / 2
@@ -65,8 +65,9 @@ def flow_field(mesh, wind):
         field[b] += flux / 2
     # A decaying velocity deficit trails the last obstacle in each ray.
     trailing = np.max(np.where(solid, x[:, None, None], -np.inf), axis=0)
-    distance = x[:, None, None] - trailing
-    wake = np.where(distance > 0, np.exp(-np.maximum(distance, 0) / width), 0)
+    has_solid = np.isfinite(trailing)
+    distance = np.where(has_solid, x[:, None, None] - trailing, 0.0)
+    wake = np.where(has_solid & (distance > 0), np.exp(-np.maximum(distance, 0.0) / width), 0.0)
     velocity[..., 0] *= 1 - 0.55 * wake
     stride = np.s_[::3, ::2, ::2]
     xyz = np.stack(np.meshgrid(*axes, indexing="ij"), axis=-1)
@@ -108,14 +109,19 @@ def surface_pressures(mesh, building, wind, glass, imported=False):
                     ("corner_zone3", "windward_edge_zone2", "interior_zone1", "leeward_zone1_prime")]
     cp = np.select(masks, [*coefficients, walls["windward"]["local_cladding"],
                            wall_corner, leeward], default=walls["side"]["local_cladding"])
+    cp_suction = cp.copy()
     if b.roof_pitch > 10:
         table = CP["pitched_roof_by_angle_deg"]
         def slope(key):
             return interpolate(table, "angle_deg", b.roof_pitch, key)
-        cp[roof] = np.where(nx[roof] < 0, slope("windward_min"), slope("leeward"))
+        w_min, w_max = slope("windward_min"), slope("windward_max")
+        w_ctrl = w_max if abs(w_max) > abs(w_min) else w_min
+        cp[roof] = np.where(nx[roof] < 0, w_ctrl, slope("leeward"))
         cp[roof & corner] = slope("corner_local")
+        cp_suction[roof] = np.where(nx[roof] < 0, w_min, slope("leeward"))
+        cp_suction[roof & corner] = slope("corner_local")
     multiplier = np.where(corner & ~front, factor(b, "corner_suction"),
-                          np.where(roof, factor(b, "uplift"), factor(b, "drag")))
+                          np.where(roof & (cp <= 0), factor(b, "uplift"), factor(b, "drag")))
     code = CODES["wind_codes"]["is875_part3"]
     adjustment = max(code["min_design_pressure_ratio"], code["combination_factor_kc"] *
                      code["directionality_factor_kd"]["cyclonic_region"] *
@@ -124,13 +130,17 @@ def surface_pressures(mesh, building, wind, glass, imported=False):
     design = pressure * adjustment * multiplier / 1000
     internal = CP["internal_pressure"]["is875_cpi"]
     enclosed = internal["enclosed_low_permeability"]
-    net = (cp + np.sign(cp) * enclosed) * design
+    net = np.where(cp > 0, cp + enclosed, cp - enclosed) * design
     limit = LIMITS["glass_facades"][glass]
     breach = bool(limit["triggers_internal_breach"] and np.any(active & front & (net > limit["ultimate_kpa"])))
     if breach:
         # Retain the initiating windward load in the pre/post-breach envelope.
-        after = (cp - internal["breached_dominant_opening"]) * design
-        net = np.where(abs(after) > abs(net), after, net)
+        suction_mult = np.where(corner & ~front, factor(b, "corner_suction"),
+                                np.where(roof, factor(b, "uplift"), factor(b, "drag")))
+        after = (cp_suction - internal["breached_dominant_opening"]) * (pressure * adjustment * suction_mult / 1000)
+        use_after = abs(after) > abs(net)
+        net = np.where(use_after, after, net)
+        cp = np.where(use_after, cp_suction, cp)
     results = []
     for name in np.unique(zones[active]):
         ids = np.flatnonzero(active & (zones == name))

@@ -15,12 +15,16 @@ class Surge(Inputs):
     shear_capacity_kn: float | None = Field(None, gt=0)
 
 
+H_DRY = 1e-4
+
+
 def _flux(q, axis):
-    h = q[..., 0]
-    velocity = q[..., axis + 1] / np.maximum(h, 1e-9)
+    h = np.maximum(q[..., 0], 0.0)
+    wet = h > H_DRY
+    velocity = np.where(wet, q[..., axis + 1] / np.where(wet, h, 1.0), 0.0)
     flux = q * velocity[..., None]
     flux[..., axis + 1] += 0.5 * G * h**2
-    return flux, abs(velocity) + np.sqrt(G * h)
+    return flux, np.abs(velocity) + np.sqrt(G * h)
 
 
 def _divergence(q, solid, axis, inlet):
@@ -45,26 +49,33 @@ def _divergence(q, solid, axis, inlet):
 
 
 def shallow_water(mesh, building, surge):
-    depth = surge.depth_m
-    dx, dy = building.depth / 10, building.width / 10
+    depth = max(float(surge.depth_m), 0.0)
+    dx, dy = max(building.depth / 10, 1e-6), max(building.width / 10, 1e-6)
     x, y = (np.arange(40) - 17.5) * dx, (np.arange(30) - 14.5) * dy
     base = building.stilt_height
     level = base + min(depth - base, building.height) / 2 if depth > base else depth / 2
-    solid = solid_grid(mesh, x, y, np.array([level]))[..., 0] if depth else np.zeros((40, 30), bool)
+    solid = solid_grid(mesh, x, y, np.array([level]))[..., 0] if depth > H_DRY else np.zeros((40, 30), bool)
     speed = surge.froude * np.sqrt(G * depth)
     inlet = np.array([depth, depth * speed, 0.0])
     state = np.broadcast_to(inlet, (*solid.shape, 3)).copy()
-    state[solid] = 0
+    state[solid] = 0.0
     elapsed = 0.0
-    if depth:
+    if depth > H_DRY:
         for _ in range(48):
-            h = state[..., 0]
+            h = np.maximum(state[..., 0], 0.0)
+            wet = h > H_DRY
             wave = np.sqrt(G * h)
-            u, v = np.moveaxis(abs(state[..., 1:]) / np.maximum(h[..., None], 1e-9), -1, 0)
-            dt = 0.42 / (np.max(u + wave) / dx + np.max(v + wave) / dy)
+            u, v = np.moveaxis(
+                np.where(wet[..., None], np.abs(state[..., 1:]) / np.where(wet[..., None], h[..., None], 1.0), 0.0),
+                -1, 0,
+            )
+            max_rate = float(np.max(u + wave) / dx + np.max(v + wave) / dy)
+            if not np.isfinite(max_rate) or max_rate <= 0.0:
+                break
+            dt = 0.42 / max_rate
             state -= dt * (_divergence(state, solid, 0, inlet) / dx +
                            _divergence(state, solid, 1, inlet) / dy)
-            state[solid | (state[..., 0] < 1e-9)] = 0
+            state[solid | (state[..., 0] <= H_DRY)] = 0.0
             elapsed += dt
     return {"x_m": x.tolist(), "y_m": y.tolist(), "elapsed_s": float(elapsed),
             "depth_m": state[..., 0].tolist(), "max_depth_m": float(state[..., 0].max())}

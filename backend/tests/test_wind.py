@@ -76,3 +76,18 @@ def test_full_grid_runtime_and_wake():
     wake = (x > 8) & (x < 15) & (abs(y) < 4) & (z < 8)
     assert np.mean(u[wake]) < np.mean(profile(z[wake], wind))
     assert not np.any((abs(x) < 8) & (abs(y) < 10) & (z < 12))
+
+
+def test_upwash_and_pitched_roof_envelope():
+    b, wind = Building(), Wind()
+    x, y, z, u, v, w = np.array(solve_wind(generate_mesh(b), b, wind, GLASS)["vectors"]).T
+    upstream = (x > -14) & (x < -8) & (abs(y) < 4) & (z > 4) & (z < 12)
+    assert np.mean(w[upstream]) > 0
+    side_pos = (x > -14) & (x < -8) & (y > 4) & (y < 12) & (z < 10)
+    assert np.mean(v[side_pos]) > 0
+    for pitch, expected_cp in ((36, 0.28), (45, 0.4)):
+        res = loads(Building(roof_pitch=pitch), speed=44)
+        by_zone = {s["zone"]: s for s in res["surfaces"]}
+        assert by_zone["roof_edge"]["cp"] == pytest.approx(expected_cp)
+        assert by_zone["roof_edge"]["pressure_kpa"] > 0
+

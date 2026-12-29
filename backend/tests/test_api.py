@@ -68,3 +68,15 @@ def test_uploaded_mesh_and_roof_failure():
     assert r.status_code == 200
     assert any(z["zone"] == "roof_corner" and z["severity"] == "ultimate"
                for z in r.json()["risk"]["critical_zones"])
+
+
+def test_surge_tiny_and_extreme_depth_stability():
+    b = Building()
+    tiny = solve_surge(generate_mesh(b), b, Surge(depth_m=1e-10))
+    assert np.isfinite(tiny["grid"]["depth_m"]).all()
+    assert tiny["grid"]["elapsed_s"] == 0.0
+    wide = Building(width=500, depth=1)
+    extreme = solve_surge(generate_mesh(wide), wide, Surge(depth_m=30, froude=1.5))
+    assert np.isfinite(extreme["grid"]["depth_m"]).all()
+    assert extreme["grid"]["max_depth_m"] > 0
+
