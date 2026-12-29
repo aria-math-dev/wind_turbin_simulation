@@ -54,6 +54,8 @@ def test_score_and_base_failure():
     body["surge"] = {"depth_m": 2}
     risk = client.post("/simulate", json=body).json()["risk"]
     assert not risk["surge_assessed"] and risk["warnings"]
+    body["surge"]["shear_capacity_kn"] = 2 * (1.025 * 40 * 0.7**2 * 9.81 * 2 + 0.5 * 1.025 * 9.81 * 4 * 20)
+    assert client.post("/simulate", json=body).json()["risk"]["resilience_score"] == 50
     body["surge"]["shear_capacity_kn"] = 100
     risk = client.post("/simulate", json=body).json()["risk"]
     assert risk["surge_assessed"] and risk["resilience_score"] == 0

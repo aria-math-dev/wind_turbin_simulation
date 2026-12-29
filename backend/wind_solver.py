@@ -83,10 +83,12 @@ def surface_pressures(mesh, building, wind, glass, imported=False):
     rule = CP["edge_zone_width_rule"]
     strip = max(min(rule["width_fraction"] * b.width, rule["height_fraction"] * height),
                 rule["min_width_fraction"] * b.width, rule["absolute_min_m"])
-    # Centroids plus near-vertex samples retain local peaks even on two-triangle roofs.
-    points = np.concatenate([centers[:, None], 0.98 * mesh.triangles + 0.02 * centers[:, None]], axis=1)
+    # Probe corners and edges even on a two-triangle roof.
+    edges = (mesh.triangles + np.roll(mesh.triangles, 1, axis=1)) / 2
+    samples = np.concatenate([mesh.triangles, edges], axis=1)
+    points = np.concatenate([centers[:, None], 0.98 * samples + 0.02 * centers[:, None]], axis=1)
     x, y, z = points.reshape(-1, 3).T
-    nx, ny, nz = np.repeat(normals, 4, axis=0).T
+    nx, _, nz = np.repeat(normals, points.shape[1], axis=0).T
     roof = nz >= 0.49 if imported else (nz > 0.1) & (z >= eave - 1e-7)
     active = roof | ((nz > -0.49) & (z > b.stilt_height))
     scale = 1 - b.taper_ratio * np.clip((z - b.stilt_height) / b.height, 0, 1)

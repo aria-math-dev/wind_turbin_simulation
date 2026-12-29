@@ -26,6 +26,18 @@ def test_chamfer_lowers_peak_roof_suction(pitch):
     assert suction(loads(cut)) == pytest.approx(0.8 * suction(loads(sharp)))
 
 
+def test_terrain_and_tall_wall():
+    z = np.array([0, 10, 100, 500, 600])
+    for terrain in ("urban", "coastal", "open"):
+        speeds = profile(z, Wind(terrain=terrain))
+        assert speeds[0] < speeds[1] == 44
+        assert speeds[1] < speeds[2] < speeds[3] == speeds[4]
+    result = loads(Building(height=60), speed=30)
+    by_zone = {s["zone"]: s for s in result["surfaces"]}
+    assert by_zone["wall_corner"]["cp"] == -2
+    assert by_zone["windward"]["pressure_kpa"] > 0
+
+
 def test_breach_and_pressure_units():
     b = Building(height=10)
     assert suction(loads(b, 40)) == pytest.approx(3 * 0.6 * 40**2 * 0.9 / 1000)

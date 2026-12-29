@@ -49,7 +49,7 @@ def shallow_water(mesh, building, surge):
     dx, dy = building.depth / 10, building.width / 10
     x, y = (np.arange(40) - 17.5) * dx, (np.arange(30) - 14.5) * dy
     base = building.stilt_height
-    level = min((depth + base) / 2 if depth > base else depth / 2, mesh.extents[2] / 2)
+    level = base + min(depth - base, building.height) / 2 if depth > base else depth / 2
     solid = solid_grid(mesh, x, y, np.array([level]))[..., 0] if depth else np.zeros((40, 30), bool)
     speed = surge.froude * np.sqrt(G * depth)
     inlet = np.array([depth, depth * speed, 0.0])

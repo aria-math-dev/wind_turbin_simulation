@@ -60,7 +60,7 @@ def generate_mesh(b: Building):
     for i in (-1, 1):
         for j in (-1, 1):
             leg = trimesh.creation.box([b.column_width, b.column_width, base])
-            leg.apply_translation([i * x * 0.6, j * y * 0.6, base / 2])
+            leg.apply_translation([i * x * 0.5, j * y * 0.5, base / 2])
             parts.append(leg)
     return trimesh.util.concatenate(parts)
 
