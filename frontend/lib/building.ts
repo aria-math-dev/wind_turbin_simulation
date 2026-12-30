@@ -4,10 +4,11 @@ import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
 import { PRESSURE_LIMIT_KPA, clampChamfer, type Design, type MeshUpload, type Surface } from "./model";
 
-const blue = new T.Color("#167aff");
-const green = new T.Color("#35e6a1");
-const amber = new T.Color("#ffc357");
-const red = new T.Color("#ff364c");
+const blueDeep = new T.Color("#1d4ed8");
+const blueMid = new T.Color("#93c5fd");
+const neutral = new T.Color("#f1f5f9");
+const redMid = new T.Color("#fca5a5");
+const redDeep = new T.Color("#dc2626");
 
 const mix = T.MathUtils.lerp;
 const smooth = T.MathUtils.smoothstep;
@@ -17,6 +18,7 @@ export function solverToThree(p: [number, number, number]): T.Vector3 {
   return new T.Vector3(p[0], p[2], -p[1]);
 }
 
+/** Perceptually balanced diverging RdBu CFD scale centered at 0 kPa (blue = push, red = suction). */
 function pressureColor(
   pressure: number,
   compressionMax: number,
@@ -24,10 +26,15 @@ function pressureColor(
   target: T.Color,
 ): T.Color {
   const k = pressure / (pressure < 0 ? suctionMax : compressionMax);
-  if (k >= 0) return target.copy(green).lerp(blue, smooth(k, 0.02, 0.98));
-  return k > -0.63
-    ? target.copy(green).lerp(amber, smooth(-k, 0.25, 0.63))
-    : target.copy(amber).lerp(red, smooth(-k, 0.63, 0.9));
+  if (k >= 0) {
+    return k < 0.45
+      ? target.copy(neutral).lerp(blueMid, k / 0.45)
+      : target.copy(blueMid).lerp(blueDeep, Math.min(1, (k - 0.45) / 0.55));
+  }
+  const a = -k;
+  return a < 0.45
+    ? target.copy(neutral).lerp(redMid, a / 0.45)
+    : target.copy(redMid).lerp(redDeep, Math.min(1, (a - 0.45) / 0.55));
 }
 
 /** Match backend/geometry.py::_stilt_positions in Three.js Y-up (x, y, z=-solver_y). */
@@ -135,7 +142,7 @@ export function buildingGeometry(b: Design, surfaces: Surface[], angleDeg = 0): 
   }));
 
   function paint(v: T.Vector3, n: T.Vector3, roof: boolean): T.Color {
-    if (!surfaces.length || n.y < -0.5) return color.set("#657c93");
+    if (!surfaces.length || n.y < -0.5) return color.set("#cbd5e1");
     const t = T.MathUtils.clamp((v.y - floor) / b.height, 0, 1);
     const scale = 1 - t * b.taper_ratio;
     const dx = half * scale - Math.abs(v.x);

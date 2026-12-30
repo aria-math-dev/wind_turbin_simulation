@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Award, Compass, Play, RefreshCw, AlertCircle } from "lucide-react";
+import { RefreshCw } from "lucide-react";
 import { compareCandidates, runWindSweep, type CandidateInput } from "@/lib/api";
 import {
   clampChamfer,
@@ -54,7 +54,15 @@ function PolarSweepChart({
   return (
     <svg viewBox={`0 0 ${size} ${size}`} className="polar-svg" role="img" aria-label="360-degree wind polar plot">
       {[0.25, 0.5, 0.75, 1].map((f) => (
-        <circle key={f} cx={cx} cy={cy} r={rMax * f} fill="none" stroke="#24364a" strokeDasharray={f < 1 ? "3 3" : undefined} />
+        <circle
+          key={f}
+          cx={cx}
+          cy={cy}
+          r={rMax * f}
+          fill="none"
+          stroke="#cbd5e1"
+          strokeDasharray={f < 1 ? "3 3" : undefined}
+        />
       ))}
       {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => {
         const rad = (deg * Math.PI) / 180;
@@ -64,22 +72,22 @@ function PolarSweepChart({
         const ly = cy - Math.sin(rad) * (rMax + 18);
         return (
           <g key={deg}>
-            <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="#1f3145" />
-            <text x={lx} y={ly + 4} textAnchor="middle" fill="#8ca3ba" fontSize="10">
+            <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="#e2e8f0" />
+            <text x={lx} y={ly + 4} textAnchor="middle" fill="#64748b" fontSize="10" fontFamily="monospace">
               {deg}°
             </text>
           </g>
         );
       })}
-      <polygon points={poly} fill="#56e1c133" stroke="#56e1c1" strokeWidth="2" />
+      <polygon points={poly} fill="rgba(29, 78, 216, 0.14)" stroke="#1d4ed8" strokeWidth="1.8" />
       {pts.map(({ x, y, d }) => (
         <circle
           key={d.angle_deg}
           cx={x}
           cy={y}
-          r={d.breached ? 5.5 : 4}
-          fill={d.breached ? "#ff5c72" : "#56e1c1"}
-          stroke="#0a111c"
+          r={d.breached ? 5 : 3.5}
+          fill={d.breached ? "#dc2626" : "#1d4ed8"}
+          stroke="#ffffff"
           strokeWidth="1.5"
           style={{ cursor: onSelectAngle ? "pointer" : "default" }}
           onClick={() => onSelectAngle?.(d.angle_deg)}
@@ -124,15 +132,14 @@ export default function CompareDashboard({
         stilt_count: design.stilt_count,
         dead_load_kpa: design.dead_load_kpa,
       };
-      const optChamfer = Math.min(Math.min(design.width, design.depth) * 0.12, Math.min(design.width, design.depth) / 2 - 0.1);
+      const optChamfer = Math.min(
+        Math.min(design.width, design.depth) * 0.12,
+        Math.min(design.width, design.depth) / 2 - 0.1,
+      );
       const candidates: CandidateInput[] = [
+        { name: "Current Configuration", building: baseB, materials },
         {
-          name: "Current Design",
-          building: baseB,
-          materials,
-        },
-        {
-          name: "Unmitigated Box",
+          name: "Unmitigated Reference",
           building: {
             ...baseB,
             corner_chamfer: 0,
@@ -145,7 +152,7 @@ export default function CompareDashboard({
           materials: { glass: "annealed_6mm", roof: "corrugated_metal_standard_screws" },
         },
         {
-          name: "Aerodynamic Taper",
+          name: "Chamfered + Tapered",
           building: {
             ...baseB,
             corner_chamfer: optChamfer,
@@ -156,7 +163,7 @@ export default function CompareDashboard({
           materials,
         },
         {
-          name: "Cyclone Hardened",
+          name: "Elevated Hip + Laminated",
           building: {
             ...baseB,
             corner_chamfer: optChamfer,
@@ -179,7 +186,7 @@ export default function CompareDashboard({
       setComparison(compRes);
       setSweep(sweepRes);
     } catch {
-      setError("Comparison could not finish. Check the design inputs and try again.");
+      setError("Comparison service unavailable. Verify the simulation API is reachable.");
     } finally {
       setLoading(false);
     }
@@ -198,106 +205,91 @@ export default function CompareDashboard({
     : 1;
 
   return (
-    <section className="dashboard-wrap">
-      <div className="dashboard-head">
+    <section className="page-shell">
+      <div className="page-head">
         <div>
-          <h2>Design Comparison &amp; 360° Wind Polar Envelope</h2>
-          <p className="hint">
-            Evaluated live against {fmt(hazard.speed, 0)} km/h ({hazard.terrain}) ·{" "}
-            {fmt(hazard.depth, 1)} m surge · {hazard.standard.toUpperCase()}
+          <h1>Design Comparison &amp; Directional Envelope</h1>
+          <p className="hint mono mt-1">
+            {fmt(hazard.speed, 0)} km/h ({hazard.terrain}) · {fmt(hazard.depth, 1)} m surge ·{" "}
+            {hazard.standard.toUpperCase()}
           </p>
         </div>
-        <button className="primary" disabled={loading} onClick={() => void runComparison()}>
-          {loading ? <RefreshCw size={15} className="animate-spin" /> : <Play size={15} />}
-          {loading ? "Evaluating…" : "Re-run comparison"}
+        <button className="btn btn-primary" disabled={loading} onClick={() => void runComparison()}>
+          <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+          {loading ? "Evaluating…" : "Recompute"}
         </button>
       </div>
 
       {error && (
-        <div className="panel p-4 mb-4 flex items-center gap-2 text-amber-200">
-          <AlertCircle size={17} />
-          <span>{error}</span>
+        <div className="card mb-4" style={{ borderColor: "#fca5a5", background: "#fef2f2", color: "#991b1b" }}>
+          {error}
         </div>
       )}
 
       <div className="compare-grid">
-        <div className="panel p-5">
-          <div className="flex items-center justify-between mb-4 gap-2 flex-wrap">
-            <h3 className="m-0">Ranked Archetypes (POST /api/v1/compare)</h3>
-            {comparison && (
-              <span className="badge-win">
-                <Award size={14} /> Recommended: {comparison.recommended}
-              </span>
-            )}
+        <div className="card">
+          <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
+            <h2 className="card-title">Envelope Variant Ranking</h2>
+            {comparison && <span className="badge-ok">Top Ranked: {comparison.recommended}</span>}
           </div>
 
-          {!comparison && loading && <p className="hint">Computing comparison rankings…</p>}
+          {!comparison && loading && <p className="hint">Evaluating design variants…</p>}
           {comparison && (
-            <div className="compare-table-wrap">
-              <table className="compare-table">
+            <div className="table-wrap">
+              <table className="data-table">
                 <thead>
                   <tr>
-                    <th>Rank</th>
-                    <th>Design</th>
-                    <th>Score</th>
+                    <th>#</th>
+                    <th>Configuration</th>
+                    <th>Index</th>
                     <th>Suction (kPa)</th>
                     <th>Shear (kN)</th>
                     <th>Moment (kN·m)</th>
-                    <th>Est. Cost</th>
                   </tr>
                 </thead>
                 <tbody>
                   {comparison.rankings.map((r) => (
                     <tr key={r.name} className={r.rank === 1 ? "top-row" : ""}>
-                      <td>#{r.rank}</td>
+                      <td className="mono">{r.rank}</td>
                       <td>
-                        <b>{r.name}</b>
-                        <small className="block muted-sm">
-                          {r.breached ? "Breach!" : "No breach"} · {r.critical_zone_count} crit
-                        </small>
+                        <strong>{r.name}</strong>
+                        <div className="hint">
+                          {r.breached ? "Glazing breach" : "Intact"} · {r.critical_zone_count} exceedances
+                        </div>
                       </td>
-                      <td>
-                        <b>{fmt(r.resilience_score, 1)}</b>
-                        <small className="block delta">
-                          {fmtSigned(r.deltas_vs_baseline.resilience_score_pts, 1)} pts
-                        </small>
+                      <td className="mono">
+                        <strong>{fmt(r.resilience_score, 1)}</strong>
+                        <div className="hint">{fmtSigned(r.deltas_vs_baseline.resilience_score_pts, 1)}</div>
                       </td>
-                      <td>
+                      <td className="mono">
                         {fmt(r.peak_suction_kpa, 2)}
-                        <small className="block delta">
-                          {fmtSigned(r.deltas_vs_baseline.peak_suction_pct, 1)}%
-                        </small>
+                        <div className="hint">{fmtSigned(r.deltas_vs_baseline.peak_suction_pct, 1)}%</div>
                       </td>
-                      <td>
+                      <td className="mono">
                         <div className="bar-cell">
                           <span>{fmt(r.combined_base_shear_kn, 0)}</span>
                           <div className="mini-bar">
                             <div
                               style={{
                                 width: `${Math.min(100, (r.combined_base_shear_kn / maxShear) * 100)}%`,
-                                background: r.rank === 1 ? "#56e1c1" : "#38bdf8",
+                                background: r.rank === 1 ? "#1d4ed8" : "#64748b",
                               }}
                             />
                           </div>
                         </div>
                       </td>
-                      <td>
+                      <td className="mono">
                         <div className="bar-cell">
                           <span>{fmt(r.combined_overturning_moment_kn_m, 0)}</span>
                           <div className="mini-bar">
                             <div
                               style={{
                                 width: `${Math.min(100, (r.combined_overturning_moment_kn_m / maxMoment) * 100)}%`,
-                                background: r.rank === 1 ? "#56e1c1" : "#f59e0b",
+                                background: r.rank === 1 ? "#1d4ed8" : "#b45309",
                               }}
                             />
                           </div>
                         </div>
-                      </td>
-                      <td>
-                        {r.estimated_envelope_cost_usd !== null
-                          ? "$" + Math.round(r.estimated_envelope_cost_usd).toLocaleString("en-US")
-                          : "—"}
                       </td>
                     </tr>
                   ))}
@@ -307,13 +299,11 @@ export default function CompareDashboard({
           )}
         </div>
 
-        <div className="panel p-5 flex flex-col items-center">
+        <div className="card flex flex-col items-center">
           <div className="w-full flex items-center justify-between gap-2 mb-2">
-            <h3 className="m-0 flex items-center gap-1.5">
-              <Compass size={14} /> 360° Polar Wind Sweep
-            </h3>
+            <h2 className="card-title">360° Wind Polar Envelope</h2>
             <select
-              className="mini-select"
+              className="cad-select"
               value={sweepMetric}
               onChange={(e) => setSweepMetric(e.currentTarget.value as typeof sweepMetric)}
             >
@@ -322,35 +312,36 @@ export default function CompareDashboard({
               <option value="peak_suction_kpa">Peak suction (kPa)</option>
             </select>
           </div>
+
           {sweep ? (
             <>
               <PolarSweepChart sweep={sweep} metric={sweepMetric} onSelectAngle={onSelectAngle} />
-              <div className="sweep-stats">
+              <div className="sweep-stats mono">
                 <div>
-                  <span>Crit. suction</span>
-                  <b>
+                  <span className="hint">Max suction</span>
+                  <strong>
                     {fmt(sweep.max_suction_kpa, 2)} kPa @ {sweep.critical_angle_suction_deg}°
-                  </b>
+                  </strong>
                 </div>
                 <div>
-                  <span>Crit. shear</span>
-                  <b>
+                  <span className="hint">Max shear</span>
+                  <strong>
                     {fmt(sweep.max_base_shear_kn, 0)} kN @ {sweep.critical_angle_shear_deg}°
-                  </b>
+                  </strong>
                 </div>
                 <div>
-                  <span>Crit. moment</span>
-                  <b>
+                  <span className="hint">Max moment</span>
+                  <strong>
                     {fmt(sweep.max_overturning_moment_kn_m, 0)} kN·m @ {sweep.critical_angle_moment_deg}°
-                  </b>
+                  </strong>
                 </div>
               </div>
               {onSelectAngle && (
-                <p className="hint mt-2">Click any point to inspect that wind angle in 3D.</p>
+                <p className="hint mt-2">Select any azimuth point to inspect that wind angle in 3D.</p>
               )}
             </>
           ) : (
-            <p className="hint py-16">{loading ? "Sweeping 360° azimuths…" : "No sweep data yet."}</p>
+            <p className="hint py-14">{loading ? "Sweeping 360° azimuths…" : "No directional data."}</p>
           )}
         </div>
       </div>

@@ -11,7 +11,7 @@ The comparison point is the ChatGPT audit of `61244c5` on 30 December 2026. The 
 | `main` · `1beb4db` | Preserve the project description and dataset. |
 | `codex/wind-surge-backend` · `61244c5` | Baseline for the audit. |
 | `feat/mdp-backend-physics-apis` · `1f0057a` | Directional solvers, reports, materials, SQLite and comparison APIs. |
-| `feat/mdp-frontend-3d-viz` · `65489d6` | Contains the backend tip. Adds the 3D workspace, mesh inputs and dashboards. |
+| `feat/mdp-frontend-3d-viz` · `65489d6` → `f2c2922` | Contains the backend tip. Integrated the new light workbench and runtime proxy, preserving the demo restrictions and fixed legend. |
 | `deploy/galeform-demo` · `46ce543` | Same backend ancestor. Expanded its route allowlist to match the UI. |
 | `copilot/simulate-winds-weather-patterns` · `9c4565d` | Separate Windform prototype in PR #1. Excluded from this release. |
 

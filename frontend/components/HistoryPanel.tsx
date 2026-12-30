@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { BookmarkPlus, Trash2, ArrowUpRight, RefreshCw, AlertCircle } from "lucide-react";
+import { Trash2, RefreshCw } from "lucide-react";
 import {
   deleteSimulation,
   getSimulation,
@@ -37,7 +37,7 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
       });
       setItems(res.items);
     } catch {
-      setError("History API unavailable. Ensure backend is running.");
+      setError("History service unavailable. Verify the simulation API is reachable.");
     } finally {
       setBusy(false);
     }
@@ -52,11 +52,11 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
     setBusy(true);
     setError("");
     try {
-      await saveSimulation(currentInput, label.trim() || `Run ${new Date().toLocaleTimeString()}`);
+      await saveSimulation(currentInput, label.trim() || `Case ${new Date().toLocaleTimeString()}`);
       setLabel("");
       await refresh();
     } catch {
-      setError("Could not save simulation to backend history.");
+      setError("Could not store simulation snapshot.");
     } finally {
       setBusy(false);
     }
@@ -68,7 +68,7 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
     try {
       const rec = await getSimulation(id);
       if (!rec.request.building) {
-        setError("This older upload has no saved geometry. Reopen the original file in Studio.");
+        setError("This older upload has no saved geometry. Reopen the original file in the viewport.");
         return;
       }
       onLoad(rec);
@@ -90,59 +90,57 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
   }
 
   return (
-    <section className="dashboard-wrap">
-      <div className="dashboard-head">
+    <section className="page-shell">
+      <div className="page-head">
         <div>
-          <h2>Simulation History (SQLite Store)</h2>
-          <p className="hint">{currentInput.mesh ? "Mesh files are never saved. Export a report from Studio." : "Save parametric runs, filter by terrain or reopen a design in Studio."}</p>
+          <h1>Saved Load Cases</h1>
+          <p className="hint mt-1">{currentInput.mesh ? "Mesh files are never saved. Export a report from the viewport." : "Save parametric designs, filter by exposure and reload a case."}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <input
             type="text"
-            className="text-input"
-            placeholder="Snapshot label…"
+            className="cad-input"
+            placeholder="Case label…"
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
-          <button className="primary" disabled={busy || !!currentInput.mesh} onClick={() => void handleSave()}>
-            <BookmarkPlus size={15} /> Save current run
+          <button className="btn btn-primary" disabled={busy || !!currentInput.mesh} onClick={() => void handleSave()}>
+            Save current case
           </button>
           <select
-            className="mini-select"
+            className="cad-select"
             value={terrainFilter}
             onChange={(e) => setTerrainFilter(e.currentTarget.value)}
           >
-            <option value="">All terrains</option>
+            <option value="">All exposures</option>
             <option value="coastal">Coastal</option>
             <option value="open">Open</option>
             <option value="urban">Urban</option>
           </select>
-          <button className="outline-btn" disabled={busy} onClick={() => void refresh()}>
-            <RefreshCw size={14} className={busy ? "animate-spin" : ""} /> Refresh
+          <button className="btn" disabled={busy} onClick={() => void refresh()}>
+            <RefreshCw size={13} className={busy ? "animate-spin" : ""} />
+            Refresh
           </button>
         </div>
       </div>
 
       {error && (
-        <div className="panel p-4 mb-4 flex items-center gap-2 text-amber-200">
-          <AlertCircle size={17} />
-          <span>{error}</span>
+        <div className="card mb-4" style={{ borderColor: "#fca5a5", background: "#fef2f2", color: "#991b1b" }}>
+          {error}
         </div>
       )}
 
-      <div className="panel p-5">
+      <div className="card">
         {!items.length ? (
-          <p className="hint py-10 text-center">
-            No saved simulations yet. Click &ldquo;Save current run&rdquo; to store a snapshot.
-          </p>
+          <p className="hint py-10 text-center">No saved load cases yet.</p>
         ) : (
-          <div className="compare-table-wrap">
-            <table className="compare-table">
+          <div className="table-wrap">
+            <table className="data-table">
               <thead>
                 <tr>
-                  <th>Label</th>
-                  <th>Hazard</th>
-                  <th>Score</th>
+                  <th>Case</th>
+                  <th>Boundary Conditions</th>
+                  <th>Index</th>
                   <th>Suction</th>
                   <th>Combined Moment</th>
                   <th>Actions</th>
@@ -152,35 +150,30 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
                 {items.map((item) => (
                   <tr key={item.simulation_id}>
                     <td>
-                      <b>{item.label || item.simulation_id.slice(0, 8)}</b>
-                      <small className="block muted-sm">
-                        {new Date(item.created_at).toLocaleString()}
-                      </small>
+                      <strong>{item.label || item.simulation_id.slice(0, 8)}</strong>
+                      <div className="hint mono">{new Date(item.created_at).toLocaleString()}</div>
                     </td>
-                    <td>
+                    <td className="mono">
                       {fmt(item.wind_speed_m_s * 3.6, 0)} km/h @ {fmt(item.wind_angle_deg, 0)}° ·{" "}
-                      {item.terrain} · {fmt(item.surge_depth_m, 1)} m surge
+                      {item.terrain} · {fmt(item.surge_depth_m, 1)} m
                     </td>
-                    <td>
-                      <b>{fmt(item.resilience_score, 1)}</b>
-                      <small className="block muted-sm">{item.breached ? "Breached" : item.risk_rating}</small>
+                    <td className="mono">
+                      <strong>{fmt(item.resilience_score, 1)}</strong>
+                      <div className="hint">{item.breached ? "Breached" : item.risk_rating}</div>
                     </td>
-                    <td>{fmt(item.peak_suction_kpa, 2)} kPa</td>
-                    <td>{fmt(item.combined_moment_kn_m, 0)} kN·m</td>
+                    <td className="mono">{fmt(item.peak_suction_kpa, 2)} kPa</td>
+                    <td className="mono">{fmt(item.combined_moment_kn_m, 0)} kN·m</td>
                     <td>
-                      <div className="flex gap-2">
-                        <button
-                          className="outline-btn mini"
-                          onClick={() => void handleLoad(item.simulation_id)}
-                        >
-                          <ArrowUpRight size={14} /> Load
+                      <div className="flex gap-1.5">
+                        <button className="btn" onClick={() => void handleLoad(item.simulation_id)}>
+                          Load
                         </button>
                         <button
-                          className="icon"
+                          className="btn-icon"
                           aria-label="Delete simulation"
                           onClick={() => void handleDelete(item.simulation_id)}
                         >
-                          <Trash2 size={14} />
+                          <Trash2 size={13} />
                         </button>
                       </div>
                     </td>

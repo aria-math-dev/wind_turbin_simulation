@@ -1,15 +1,9 @@
 import type { NextConfig } from "next";
 
-const backend = (process.env.SIMULATION_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
+// The /api handler resolves SIMULATION_API_URL at request time.
 const config: NextConfig = {
   poweredByHeader: false,
   ...(process.env.CONTAINER_BUILD === "1" ? { output: "standalone" as const } : {}),
-  async rewrites() {
-    return [
-      { source: "/api/health", destination: backend + "/health" },
-      { source: "/api/simulate", destination: backend + "/simulate" },
-      { source: "/api/v1/:path*", destination: backend + "/api/v1/:path*" },
-    ];
-  },
 };
+
 export default config;

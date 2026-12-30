@@ -1,8 +1,5 @@
-import { Wind, Waves, Tornado, CloudRainWind } from "lucide-react";
 import { presets, terrains, windStandards, type Hazard } from "@/lib/model";
 import Slider from "./Slider";
-
-const icons = [CloudRainWind, Tornado, Waves];
 
 export default function HazardPanel({
   value,
@@ -12,52 +9,49 @@ export default function HazardPanel({
   onChange: (v: Hazard) => void;
 }) {
   const set = (patch: Partial<Hazard>) => onChange({ ...value, ...patch });
+
   return (
-    <section className="panel hazards">
-      <h2>
-        <Wind />
-        Hazard settings
-      </h2>
-      <div className="panel-body">
-        <h3>Storm presets</h3>
-        <div className="grid gap-2 presets">
-          {presets.map(({ label, speed, depth, terrain }, i) => {
-            const Icon = icons[i];
-            return (
+    <aside className="inspector" aria-label="Boundary conditions">
+      <div className="inspector-header">
+        <h2 className="inspector-title">Boundary Conditions</h2>
+      </div>
+
+      <details className="section" open>
+        <summary>Load Cases</summary>
+        <div className="section-body">
+          <div className="preset-list">
+            {presets.map(({ label, speed, depth, terrain }, i) => (
               <button
                 key={label}
                 className="preset"
                 onClick={() => set({ speed, depth, terrain })}
                 aria-pressed={speed === value.speed && depth === value.depth && value.terrain === terrain}
               >
-                <Icon size={18} />
                 <span>{label}</span>
-                <small>{i === 2 ? depth + " m" : speed + " km/h"}</small>
+                <small>{i === 2 ? `${depth.toFixed(1)} m` : `${speed} km/h`}</small>
               </button>
-            );
-          })}
+            ))}
+          </div>
+
+          <div className="segmented" role="group" aria-label="Wind design standard">
+            {windStandards.map((std) => (
+              <button
+                key={std}
+                aria-pressed={value.standard === std}
+                onClick={() => set({ standard: std })}
+              >
+                {std === "is875" ? "IS 875 Part 3" : "ASCE 7-22"}
+              </button>
+            ))}
+          </div>
         </div>
+      </details>
 
-        <hr />
-
-        <h3>Wind code standard</h3>
-        <div className="segmented" role="group" aria-label="Wind design standard">
-          {windStandards.map((std) => (
-            <button
-              key={std}
-              aria-pressed={value.standard === std}
-              onClick={() => set({ standard: std })}
-            >
-              {std === "is875" ? "IS 875 Part 3" : "ASCE 7-22"}
-            </button>
-          ))}
-        </div>
-
-        <hr />
-
-        <div className="controls">
+      <details className="section" open>
+        <summary>Wind Profile</summary>
+        <div className="section-body">
           <Slider
-            label="Wind speed"
+            label="Gust speed (10 m)"
             max={320}
             value={value.speed}
             unit=" km/h"
@@ -65,23 +59,17 @@ export default function HazardPanel({
           />
           <div>
             <Slider
-              label="Wind angle"
+              label="Wind azimuth"
               max={360}
               value={value.angle}
               unit="°"
               change={(angle) => set({ angle })}
             />
-            <p className="hint">Real 360° solver azimuth · 0° = +X, 90° = +Y</p>
+            <p className="hint">0° along +X · 90° along +Y</p>
           </div>
-          <div className="terrain">
-            <Slider
-              label="Terrain"
-              max={2}
-              value={terrains.indexOf(value.terrain)}
-              format={(i) => terrains[i]}
-              change={(i) => set({ terrain: terrains[i] })}
-            />
-            <div className="flex justify-between">
+          <div>
+            <span className="field-label block mb-1.5">Terrain exposure</span>
+            <div className="segmented three" role="group" aria-label="Terrain exposure">
               {terrains.map((t) => (
                 <button
                   key={t}
@@ -93,8 +81,14 @@ export default function HazardPanel({
               ))}
             </div>
           </div>
+        </div>
+      </details>
+
+      <details className="section" open>
+        <summary>Storm Surge</summary>
+        <div className="section-body">
           <Slider
-            label="Surge height"
+            label="Stillwater depth"
             max={12}
             step={0.1}
             value={value.depth}
@@ -111,7 +105,7 @@ export default function HazardPanel({
               format={(v) => v + "°"} change={(surgeAngle) => set({ surgeAngle })} />
           )}
           <Slider
-            label="Surge Froude"
+            label="Froude coefficient"
             min={0.5}
             max={1.5}
             step={0.05}
@@ -119,16 +113,13 @@ export default function HazardPanel({
             format={(v) => v.toFixed(2)}
             change={(froude) => set({ froude })}
           />
-        </div>
-
-        <div className="checks">
           <label className="check-row">
             <input
               type="checkbox"
               checked={value.include_breaking_wave}
               onChange={(e) => set({ include_breaking_wave: e.currentTarget.checked })}
             />
-            <span>Breaking wave slam (FEMA P-55)</span>
+            <span>Breaking wave slam</span>
           </label>
           <label className="check-row">
             <input
@@ -138,27 +129,25 @@ export default function HazardPanel({
             />
             <span>Floating debris impact</span>
           </label>
+          <label className="num-field">
+            Moment capacity
+            <span>
+              <input
+                type="number"
+                min="1"
+                step="any"
+                placeholder="—"
+                value={value.moment_capacity_kn_m ?? ""}
+                onChange={(e) => {
+                  const raw = e.currentTarget.value;
+                  set({ moment_capacity_kn_m: raw && Number(raw) > 0 ? Number(raw) : null });
+                }}
+              />
+              kN·m
+            </span>
+          </label>
         </div>
-
-        <hr />
-        <label className="capacity">
-          Moment capacity
-          <span>
-            <input
-              type="number"
-              min="1"
-              step="any"
-              placeholder="Optional"
-              value={value.moment_capacity_kn_m ?? ""}
-              onChange={(e) => {
-                const raw = e.currentTarget.value;
-                set({ moment_capacity_kn_m: raw && Number(raw) > 0 ? Number(raw) : null });
-              }}
-            />{" "}
-            kN·m
-          </span>
-        </label>
-      </div>
-    </section>
+      </details>
+    </aside>
   );
 }

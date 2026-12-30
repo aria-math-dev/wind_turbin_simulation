@@ -52,9 +52,9 @@ export type MeshUpload = {
 };
 
 export const presets = [
-  { label: "Tropical Storm", speed: 110, depth: 1.0, terrain: "coastal" as Terrain },
-  { label: "Super Cyclone", speed: 280, depth: 3.0, terrain: "coastal" as Terrain },
-  { label: "Coastal Surge", speed: 85, depth: 4.0, terrain: "coastal" as Terrain },
+  { label: "Cat 1 Storm", speed: 110, depth: 1.0, terrain: "coastal" as Terrain },
+  { label: "Cat 5 Cyclone", speed: 280, depth: 3.0, terrain: "coastal" as Terrain },
+  { label: "Surge Event", speed: 85, depth: 4.0, terrain: "coastal" as Terrain },
 ] as const;
 
 export const initialDesign: Design = {

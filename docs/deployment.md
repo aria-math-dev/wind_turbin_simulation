@@ -18,6 +18,10 @@ curl --fail -H 'Content-Type: application/json' -d '{"building":{},"wind":{"angl
 
 Confirm `history_enabled` is false and the angles are 30° and 90°. A request to `/api/v1/simulations` must return 404. Run the [browser checks](../frontend/README.md) with `DEMO=1`. Check that the report downloads, the comparison loads and history stays hidden. Stop the preview with `docker compose down`.
 
+## Frontend proxy
+
+When serving Next.js separately, set `SIMULATION_API_URL` on the server at runtime. Point public instances only at the restricted demo service behind a rate-limiting gateway. The default is the loopback development API on port 8000. The runtime proxy accepts known GET, POST and DELETE routes, caps incoming JSON and rejects redirects. Supply a deployment protection credential only as a server-side secret for a trusted HTTPS upstream. Never use a browser-visible variable for it. Compose sends API traffic directly through NGINX to the demo service.
+
 ## Operational limits
 
 - Bind an HTTPS edge to the loopback gateway. Keep API port 8000 and web port 3000 private. When another proxy sits in front, configure the trusted client IP chain or enforce visitor limits at that edge. Otherwise the gateway may see one shared upstream address.

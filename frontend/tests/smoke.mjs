@@ -16,6 +16,13 @@ await ready(base);
 await ready(base + "/api/health");
 const meta = await (await fetch(base + "/api/v1/meta")).json();
 assert.equal(meta.history_enabled, !demo);
+assert.equal((await fetch(base + "/api/unsupported")).status, 404);
+if (!demo) {
+  const tooLarge = await fetch(base + "/api/simulate", {
+    method: "POST", headers: { "content-type": "application/json" }, body: "x".repeat(2_000_001),
+  });
+  assert.equal(tooLarge.status, 413);
+}
 const browser = await chromium.launch({ executablePath: process.env.CHROME_PATH || undefined, args: ["--enable-unsafe-swiftshader", "--use-angle=swiftshader"] });
 try {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
@@ -41,19 +48,17 @@ try {
   await page.locator("canvas[data-engine]").waitFor({ timeout: 20000 });
   await page.waitForTimeout(1500);
 
-  // Layer toggles including Forces overlay
   await btn("Pressure").click();
   await btn("Pressure").click();
-  await btn("Forces").click();
-  await btn("Forces").click();
+  await btn("Compass").click();
+  await btn("Compass").click();
   await btn("Expand view").click();
   await btn("Exit full view").click();
 
-  // Adjustable dimensions + shaping -> real backend delta
   const resized = await simulate(() => page.getByRole("slider", { name: "Width (Y)" }).press("End"));
   assert.ok(resized.wind.base_shear_kn > first.wind.base_shear_kn);
 
-  const angled = await simulate(() => page.getByRole("slider", { name: "Wind angle" }).press("ArrowRight"));
+  const angled = await simulate(() => page.getByRole("slider", { name: "Wind azimuth" }).press("ArrowRight"));
   assert.ok(angled.wind.angle_deg > 0);
 
   const scale = page.locator(".legend");
@@ -65,8 +70,8 @@ try {
   assert.equal(split.wind.angle_deg, angled.wind.angle_deg);
 
   // Super Cyclone + Report Drawer exports (JSON, MD, CSV, HTML)
-  await simulate(() => btn(/Super Cyclone/).click());
-  await btn("View report").click();
+  await simulate(() => btn(/Cat 5 Cyclone/).click());
+  await btn("Report").click();
   for (const type of ["JSON", "MD", "CSV", "HTML"]) {
     const waiting = page.waitForEvent("download");
     await btn(type).click();
@@ -86,18 +91,17 @@ try {
   }
   await btn("Close report").click();
 
-  // Compare dashboard + 360 polar sweep
   await btn("Compare").click();
-  await page.getByText(/Recommended:/).waitFor({ timeout: 20000 });
+  await page.getByText(/Top Ranked:/).waitFor({ timeout: 20000 });
   await page.locator(".polar-svg").waitFor({ timeout: 20000 });
 
   if (demo) {
     assert.equal(await btn("History").count(), 0);
     assert.equal((await fetch(base + "/api/v1/simulations")).status, 404);
-    await btn("3D Studio").click();
+    await btn("Viewport").click();
   } else {
     await btn("History").click();
-    await btn("Save current run").click();
+    await btn("Save current case").click();
     await btn("Load").first().click();
     await settled();
     assert.equal(await page.getByRole("slider", { name: "Surge angle" }).inputValue(), "0");
@@ -110,7 +114,7 @@ try {
   });
   await failed;
   await page.getByText(/Expected a closed STL/).waitFor();
-  assert.equal(await btn("View report").isDisabled(), true);
+  assert.equal(await btn("Report").isDisabled(), true);
   await simulate(() => btn("Remove uploaded mesh").click());
   const obj = "v 0 0 0\nv 10 0 0\nv 0 12 0\nv 0 0 9\nf 1 3 2\nf 1 2 4\nf 1 4 3\nf 2 3 4\n";
   await simulate(() => page.locator('input[type="file"]').setInputFiles({
@@ -120,13 +124,12 @@ try {
   await simulate(() => btn("Remove uploaded mesh").click());
   assert.match(await scale.innerText(), /≥ \+5/);
 
-  // Mobile responsive overflow check
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(800);
-  await simulate(() => btn(/Coastal Surge/).click());
+  await simulate(() => btn(/Surge Event/).click());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   assert.deepEqual(errors, []);
-  console.log("MDP Frontend + Backend E2E smoke tests passed");
+  console.log("Light CAD UI + Backend E2E smoke tests passed");
 } finally {
   await browser.close();
 }
