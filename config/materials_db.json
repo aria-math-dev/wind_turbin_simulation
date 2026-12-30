@@ -1,0 +1,146 @@
+{
+  "schema_version": "1.0.0",
+  "glass_facades": {
+    "annealed_6mm": {
+      "name": "Standard Annealed Single-Pane Glass (6 mm)",
+      "onset_kpa": 1.5,
+      "ultimate_kpa": 2.2,
+      "triggers_internal_breach": true,
+      "weight_kg_m2": 15.0,
+      "cost_per_m2_usd": 85.0,
+      "code_ref": "ASTM E1300 / IS 875 Part 3",
+      "recommended_for": "Low-wind inland residential glazing only"
+    },
+    "tempered_curtain_wall_8_10mm": {
+      "name": "Tempered Toughened Curtain Wall (8-10 mm)",
+      "onset_kpa": 2.5,
+      "ultimate_kpa": 3.8,
+      "triggers_internal_breach": true,
+      "weight_kg_m2": 25.0,
+      "cost_per_m2_usd": 195.0,
+      "code_ref": "ASTM E1300 / EN 12150",
+      "recommended_for": "Urban mid-rise commercial facades"
+    },
+    "cyclone_laminated_igu_12mm_plus": {
+      "name": "Cyclone-Rated Laminated IGU (>=12 mm SGP/PVB)",
+      "onset_kpa": 4.0,
+      "ultimate_kpa": 6.0,
+      "triggers_internal_breach": true,
+      "weight_kg_m2": 36.0,
+      "cost_per_m2_usd": 360.0,
+      "code_ref": "ASTM E1886 / ASTM E1996 / IS 875 Part 3 Cyclonic",
+      "recommended_for": "High-wind coastal and Arabian Sea / Bay of Bengal cyclone zones"
+    },
+    "structural_spider_laminated_15mm": {
+      "name": "Point-Supported Laminated Structural Glass (15 mm)",
+      "onset_kpa": 3.4,
+      "ultimate_kpa": 5.2,
+      "triggers_internal_breach": true,
+      "weight_kg_m2": 40.0,
+      "cost_per_m2_usd": 420.0,
+      "code_ref": "ASTM E1300 / ASCE 7-22 C&C",
+      "recommended_for": "High-rise lobbies and exposed atriums"
+    },
+    "hurricane_polycarbonate_12mm": {
+      "name": "Impact-Resistant Multiwall Polycarbonate Cladding (12 mm)",
+      "onset_kpa": 4.5,
+      "ultimate_kpa": 7.0,
+      "triggers_internal_breach": false,
+      "weight_kg_m2": 14.5,
+      "cost_per_m2_usd": 240.0,
+      "code_ref": "Miami-Dade TAS 201/202/203",
+      "recommended_for": "Debris-impact critical coastal shelters"
+    }
+  },
+  "roof_panels": {
+    "corrugated_metal_standard_screws": {
+      "name": "Corrugated GI / Light-Gauge Metal (Standard Fasteners)",
+      "onset_kpa": 1.2,
+      "ultimate_kpa": 2.0,
+      "dead_load_kpa": 0.15,
+      "cost_per_m2_usd": 42.0,
+      "code_ref": "IS 875 Part 3 / AISI S100",
+      "recommended_for": "Low-wind utilitarian roofs"
+    },
+    "standing_seam_cyclone_clips": {
+      "name": "Standing-Seam Metal Roof (Cyclone-Rated Clips)",
+      "onset_kpa": 2.5,
+      "ultimate_kpa": 3.8,
+      "dead_load_kpa": 0.25,
+      "cost_per_m2_usd": 115.0,
+      "code_ref": "UL 580 Class 90 / ASTM E1592",
+      "recommended_for": "Coastal commercial and industrial roofs"
+    },
+    "tiles_unclipped": {
+      "name": "Clay / Concrete Roof Tiles (Unclipped)",
+      "onset_kpa": 1.0,
+      "ultimate_kpa": 1.4,
+      "dead_load_kpa": 0.55,
+      "cost_per_m2_usd": 58.0,
+      "code_ref": "IS 875 Part 3",
+      "recommended_for": "Sheltered inland low-wind residences only"
+    },
+    "tiles_mechanically_fastened": {
+      "name": "Clay / Concrete Roof Tiles (Mechanically Fastened)",
+      "onset_kpa": 2.2,
+      "ultimate_kpa": 2.8,
+      "dead_load_kpa": 0.6,
+      "cost_per_m2_usd": 92.0,
+      "code_ref": "ASCE 7-22 / FRSA-TRI",
+      "recommended_for": "Moderate coastal pitched roofs"
+    },
+    "insulated_metal_sandwich_panel": {
+      "name": "PIR Insulated Metal Sandwich Panel (Concealed Fix)",
+      "onset_kpa": 3.0,
+      "ultimate_kpa": 4.6,
+      "dead_load_kpa": 0.3,
+      "cost_per_m2_usd": 145.0,
+      "code_ref": "FM 4471 / EN 14509",
+      "recommended_for": "Coastal warehouses and industrial enclosures"
+    },
+    "rcc_slab_cast_in_situ": {
+      "name": "Cast-in-Situ Reinforced Concrete (RCC) Slab (150 mm)",
+      "onset_kpa": 6.5,
+      "ultimate_kpa": 9.5,
+      "dead_load_kpa": 3.75,
+      "cost_per_m2_usd": 160.0,
+      "code_ref": "IS 456:2000 / ACI 318",
+      "recommended_for": "Extreme cyclone and post-disaster coastal shelters"
+    }
+  },
+  "structural_systems": {
+    "rcc_square_column": {
+      "name": "Reinforced Concrete Square Stilt Column (M35)",
+      "stilt_shape": "square",
+      "drag_coeff_cdw": 2.0,
+      "breaking_wave_cdb": 2.25,
+      "shear_capacity_per_col_kn": 220.0,
+      "moment_capacity_per_col_kn_m": 340.0,
+      "unit_weight_kn_m3": 25.0,
+      "cost_per_col_m_usd": 280.0,
+      "code_ref": "IS 456:2000 / FEMA P-55"
+    },
+    "rcc_circular_pile": {
+      "name": "Reinforced Concrete Circular Coastal Pile (M40)",
+      "stilt_shape": "circular",
+      "drag_coeff_cdw": 1.2,
+      "breaking_wave_cdb": 1.75,
+      "shear_capacity_per_col_kn": 260.0,
+      "moment_capacity_per_col_kn_m": 410.0,
+      "unit_weight_kn_m3": 25.0,
+      "cost_per_col_m_usd": 330.0,
+      "code_ref": "IS 456:2000 / ASCE 7-22 Ch. 5"
+    },
+    "steel_h_pile": {
+      "name": "Marine-Grade Galvanized Steel H-Pile",
+      "stilt_shape": "square",
+      "drag_coeff_cdw": 1.85,
+      "breaking_wave_cdb": 2.15,
+      "shear_capacity_per_col_kn": 310.0,
+      "moment_capacity_per_col_kn_m": 490.0,
+      "unit_weight_kn_m3": 78.5,
+      "cost_per_col_m_usd": 460.0,
+      "code_ref": "AISC 360 / FEMA P-55"
+    }
+  }
+}

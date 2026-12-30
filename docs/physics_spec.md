@@ -167,3 +167,16 @@ with combined floor $m_{\min} = 0.35$ to prevent non-physical over-reduction.
 | **Stilts / Elevated Open Base** | Circular RCC stilts ($h_{\text{stilt}} \ge d_s$) | $0.92$ | $1.06$ | $1.00$ | $0.18$ |
 
 *Note on stilts:* Elevating the superstructure above $d_s$ eliminates lateral hydrostatic wall pressure ($m_{\text{hs}} = 0$) and cuts hydrodynamic surge force by $72\%\text{–}82\%$ (circular piles outperforming square columns), at the cost of a modest $6\%\text{–}8\%$ under-floor wind uplift penalty and increased effective roof elevation $h_{\text{eff}} = h_{\text{building}} + h_{\text{stilt}}$.
+
+---
+
+## 7. 360-Degree Azimuth Transformation, 3D Overturning Moments & Numerical Solvers
+
+- **360-Degree Directional Frame:** Wind or surge approaching at azimuth $\theta \in [0^\circ, 360^\circ)$ moves along $\hat{d} = (\cos\theta, \sin\theta, 0)$. The 3D building mesh is transformed via $R_z(-\theta)$ into flow-aligned coordinates for flow/zone evaluation, while physical corner strips remain anchored in building plan coordinates; velocity, force, and moment vectors rotate back to world coordinates via $R_z(+\theta)$.
+- **3D Wind Force & Overturning Moment Integration:** For each active mesh triangle $k$ (area $A_k$, outward normal $\hat{n}_k$, centroid $\vec{r}_k$, net pressure $p_k$ in kPa):
+  $$\vec{f}_k = -p_k \, A_k \, \hat{n}_k \quad [\text{kN}], \qquad \vec{F}_w = \sum_k \vec{f}_k, \qquad \vec{M}_w = \sum_k \vec{r}_k \times \vec{f}_k \quad [\text{kN}\cdot\text{m}]$$
+  Resultant horizontal base shear $V_w = \sqrt{F_{w,x}^2 + F_{w,y}^2}$, overturning moment $M_{\text{ot},w} = \sqrt{M_{w,x}^2 + M_{w,y}^2}$, and torsional yaw moment $M_{w,z}$.
+- **Combined 3D Structural Vector Loads:** Wind and surge base shear and overturning moment vectors combine in world coordinates: $\vec{F}_{\text{comb}} = \vec{F}_w + \vec{F}_s$ and $\vec{M}_{\text{comb}} = \vec{M}_w + \vec{M}_s$.
+- **Numerical Solver Formulations:**
+  - *Wind Flow (`48 x 32 x 32`):* Sparse CSR Jacobi-Preconditioned Conjugate Gradient (`rtol = 1e-4`) with Dirichlet far-field gauge pins ($\phi = 0$ at inlet/outlet planes).
+  - *Shallow-Water Surge (`40 x 30`):* 2nd-order SSP-RK2 (Heun) Rusanov finite-volume integration with Kurganov-Petrova wet/dry velocity desingularization ($\epsilon = 10^{-2}\text{ m}$).
