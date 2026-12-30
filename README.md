@@ -132,7 +132,7 @@ For the stateless educational demo, run `docker compose up --build --wait` from 
 
 For local history, run the [private API](backend/README.md) and [frontend](frontend/README.md) on the same machine. Keep the private API on loopback. It has no authentication.
 
-See the [integration review and benchmark evidence](docs/integration-review.md), [API contract](docs/api_contract.md) and [deployment runbook](docs/deployment.md).
+If hosting the Next.js frontend separately (for example on Vercel with root directory `frontend`), configure `SIMULATION_API_URL` at runtime to point only at the restricted `backend.demo:app` container behind a rate-limiting HTTPS gateway (never `backend.main:app`). See the [integration review and benchmark evidence](docs/integration-review.md), [API contract](docs/api_contract.md) and [deployment runbook](docs/deployment.md).
 
 To inspect the underlying data directly, clone the project and use the configuration example below.
 
@@ -166,7 +166,7 @@ The integration branch combines the following work. The separate Windform protot
 | :--- | :--- | :--- |
 | `codex/integration` | Review | Integrated API, UI, benchmark harness and deployment checks. |
 | `feat/mdp-backend-physics-apis` | Included | Directional solvers, history, comparisons and reporting. |
-| `feat/mdp-frontend-3d-viz` | Included | 3D studio, uploads, comparisons and reports. |
+| `feat/mdp-frontend-3d-viz` | Included | 3D studio, uploads, pinned comparisons, runtime API proxy and reports. |
 | `deploy/galeform-demo` | Included | Base for the restricted demo service. |
 | `codex/wind-surge-backend` | Feature branch | Python 3.11 **FastAPI** screening API (`POST /simulate`, `GET /health`) with 3D wind-field solver, shallow-water storm-surge grid, STL/OBJ mesh upload support, risk scoring, and `pytest` CI workflow. See `backend/README.md` on that branch to run locally. |
 | `copilot/simulate-winds-weather-patterns` | Draft PR #1 | Lightweight zero-dependency browser prototype (**Windform**) for exploring simplified wind-field scenarios and conceptual building-massing forces. |

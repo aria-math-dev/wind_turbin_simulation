@@ -8,11 +8,11 @@ The comparison point is the ChatGPT audit of `61244c5` on 30 December 2026. The 
 
 | Git tip | Disposition |
 | --- | --- |
-| `main` · `1beb4db` | Preserve the project description and dataset. |
+| `main` · `1beb4db` → `d09807c` | Preserve the project description and dataset; integrate pinned comparison variants while keeping the hardened stateless demo `Dockerfile` and `backend/demo.py` (rejecting the unauthenticated full-API alias). |
 | `codex/wind-surge-backend` · `61244c5` | Baseline for the audit. |
 | `feat/mdp-backend-physics-apis` · `1f0057a` | Directional solvers, reports, materials, SQLite and comparison APIs. |
-| `feat/mdp-frontend-3d-viz` · `65489d6` → `f2c2922` | Contains the backend tip. Integrated the new light workbench and runtime proxy, preserving the demo restrictions and fixed legend. |
-| `deploy/galeform-demo` · `46ce543` | Same backend ancestor. Expanded its route allowlist to match the UI. |
+| `feat/mdp-frontend-3d-viz` · `65489d6` → `02a4f39` | Contains the backend tip. Integrated the light workbench, runtime proxy and capability-bounded pinned comparisons while preserving demo restrictions and fixed legend. |
+| `deploy/galeform-demo` · `46ce543` → `03a3b78` | Reconciled onto the restricted stateless demo profile (`backend.demo:app`); hold public rollout until this integration is merged. |
 | `copilot/simulate-winds-weather-patterns` · `9c4565d` | Separate Windform prototype in PR #1. Excluded from this release. |
 
 ## Findings and changes
@@ -24,7 +24,7 @@ The comparison point is the ChatGPT audit of `61244c5` on 30 December 2026. The 
 | Reported water volume ratio ignored external flux | Integrate signed open-boundary inflow at each of the two RK stages. The residual includes dry-cell clipping. The flat bed, short run and coarse columns restrict interpretation. |
 | Changing colour bounds obscured comparisons | The same ±5 kPa range applies to all designs. Colours saturate outside it. The report gives numeric peaks by zone. The rendering interpolates sparse points. |
 | Generic capacities could be interpreted as safety ratings | UI and reports flag the limitations. The score is 100 times the nonnegative unused margin of the worst checked demand ratio. Unspecified capacities remain unassessed. A high score cannot establish safety. |
-| A two-route demo could not serve the new workspace | Deploy the restricted API with capability discovery. Disable public saves and custom material writes. Refuse imported-geometry history and comparison instead of substituting a previously selected parametric design. |
+| A two-route demo could not serve the new workspace | Deploy the restricted API with capability discovery (`history_enabled`, `max_compare_candidates`). Disable public saves and custom material writes. Bound pinned comparisons to the active profile cap (up to 4 designs in demo, 10 private). Refuse imported-geometry history and comparison instead of substituting a previously selected parametric design. |
 | Stale results and malformed uploads | Display results only for the current request. Validate geometry before WebGL parsing. Report mesh use without storing raw bytes. |
 | Test fixtures cleared the configured history database | Isolate backend and CI history in memory. Keep the private API on loopback. |
 

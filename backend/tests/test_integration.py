@@ -86,9 +86,14 @@ def test_zero_demand_has_no_invented_stability_factor():
 
 
 def test_public_boundaries():
+    with TestClient(main.app) as private_client:
+        private_meta = private_client.get("/api/v1/meta").json()
+        assert private_meta["history_enabled"] is True
+        assert private_meta["max_compare_candidates"] == 10
     with TestClient(demo.app) as client:
         meta = client.get("/api/v1/meta").json()
         assert meta["history_enabled"] is False
+        assert meta["max_compare_candidates"] == 4
         assert not any("simulations" in route for route in meta["endpoints"])
         assert client.get("/api/v1/materials").status_code == 200
         assert client.post("/api/v1/materials", json={}).status_code == 405
@@ -99,6 +104,8 @@ def test_public_boundaries():
             assert client.post(path, json=body).status_code == 422
         assert client.post("/api/v1/reports", json={"simulation": body}).status_code == 422
         assert client.post("/api/v1/compare", json={"simulation_ids": ["a", "b"]}).status_code == 422
+        five = {"candidates": [{"name": f"v{i}"} for i in range(5)]}
+        assert client.post("/api/v1/compare", json=five).status_code == 422
         assert client.post("/api/v1/wind/sweep", json={"building": {}, "step_deg": 5}).status_code == 422
         for payload in (b"x" * (MAX_BODY + 1), iter([b"x" * MAX_BODY, b"x"])):
             assert client.post("/simulate", content=payload).status_code == 413

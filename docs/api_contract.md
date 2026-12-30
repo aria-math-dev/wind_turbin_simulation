@@ -16,7 +16,7 @@ Machine-readable OpenAPI 3.1 specification: [`docs/openapi.json`](./openapi.json
 
 ### Deployment profiles
 
-The table below describes the private service. In both profiles `GET /api/v1/meta` returns `history_enabled` and the available routes. Probe capabilities before showing save or load actions.
+The table below describes the private service. In both profiles `GET /api/v1/meta` returns `history_enabled`, `max_compare_candidates` (`10` private, `4` public demo) and the available routes. Probe capabilities before showing save, load or pin limits.
 
 The stateless demo exposes health, metadata, material reads, both simulation paths, sweep, inline comparison and inline reports. It rejects saved IDs and explicit persistence. Comparison accepts two to four inline parametric designs and steps of at least 45°. Public sweeps require a parametric design and a step of at least 15°. The demo omits saved reports, history, custom material registration and interactive API docs.
 

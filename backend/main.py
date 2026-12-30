@@ -116,6 +116,7 @@ def health():
 def meta():
     return {
         "history_enabled": True,
+        "max_compare_candidates": 10,
         "api_version": API_VERSION,
         "standards": ["IS 875 (Part 3):2015", "ASCE 7-22", "FEMA P-55"],
         "solvers": {

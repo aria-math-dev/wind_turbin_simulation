@@ -16,6 +16,7 @@ await ready(base);
 await ready(base + "/api/health");
 const meta = await (await fetch(base + "/api/v1/meta")).json();
 assert.equal(meta.history_enabled, !demo);
+assert.equal(meta.max_compare_candidates, demo ? 4 : 10);
 assert.equal((await fetch(base + "/api/unsupported")).status, 404);
 if (!demo) {
   const tooLarge = await fetch(base + "/api/simulate", {
@@ -91,9 +92,35 @@ try {
   }
   await btn("Close report").click();
 
-  await btn("Compare").click();
+  // Pin current design from topbar and verify capability-bounded comparison in both modes.
+  await btn("Pin current design to comparison").click();
+  const compareReq = () => page.waitForResponse((r) => r.url().endsWith("/api/v1/compare") && r.status() === 200);
+  const firstCompare = compareReq();
+  await btn(/^Compare \(1\)$/).click();
+  await firstCompare;
   await page.getByText(/Top Ranked:/).waitFor({ timeout: 20000 });
   await page.locator(".polar-svg").waitFor({ timeout: 20000 });
+  await page.locator("td strong", { hasText: "Variant 1" }).waitFor({ timeout: 10000 });
+
+  await page.getByLabel("Pin current design name").fill("Pinned Baseline");
+  const secondCompare = compareReq();
+  await btn("Pin Variant").click();
+  await secondCompare;
+  await page.locator("td strong", { hasText: "Pinned Baseline" }).waitFor({ timeout: 10000 });
+
+  const refsOff = compareReq();
+  await page.getByRole("checkbox", { name: "Include reference baselines" }).uncheck();
+  await refsOff;
+  const refsOn = compareReq();
+  await page.getByRole("checkbox", { name: "Include reference baselines" }).check();
+  await refsOn;
+
+  const remove1 = compareReq();
+  await btn("Remove Pinned Baseline").click();
+  await remove1;
+  const remove2 = compareReq();
+  await btn("Remove Variant 1").click();
+  await remove2;
 
   if (demo) {
     assert.equal(await btn("History").count(), 0);
@@ -120,7 +147,8 @@ try {
   await simulate(() => page.locator('input[type="file"]').setInputFiles({
     name: "tetra.obj", mimeType: "text/plain", buffer: Buffer.from(obj),
   }));
-  assert.equal(await btn("Compare").isDisabled(), true);
+  assert.equal(await btn(/^Compare/).isDisabled(), true);
+  assert.equal(await btn("Pin current design to comparison").isDisabled(), true);
   await simulate(() => btn("Remove uploaded mesh").click());
   assert.match(await scale.innerText(), /≥ \+5/);
 

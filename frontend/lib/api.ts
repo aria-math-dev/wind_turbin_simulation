@@ -15,9 +15,28 @@ function request(url: string, options?: RequestInit) {
   return fetch(url, { ...options, signal: AbortSignal.timeout(20000) });
 }
 
-export async function historyEnabled(): Promise<boolean> {
+export type ApiCapabilities = {
+  historyEnabled: boolean;
+  maxCompareCandidates: number;
+};
+
+export async function fetchCapabilities(): Promise<ApiCapabilities> {
   const response = await request("/api/v1/meta");
-  return response.ok && (await response.json()).history_enabled === true;
+  if (!response.ok) return { historyEnabled: false, maxCompareCandidates: 4 };
+  const meta = await response.json();
+  const canSave = meta.history_enabled === true;
+  const rawMax = meta.max_compare_candidates;
+  const maxCompareCandidates =
+    typeof rawMax === "number" && Number.isFinite(rawMax)
+      ? Math.max(2, Math.min(10, Math.floor(rawMax)))
+      : canSave
+        ? 10
+        : 4;
+  return { historyEnabled: canSave, maxCompareCandidates };
+}
+
+export async function historyEnabled(): Promise<boolean> {
+  return (await fetchCapabilities()).historyEnabled;
 }
 
 export async function fetchMaterials(): Promise<MaterialsCatalog> {

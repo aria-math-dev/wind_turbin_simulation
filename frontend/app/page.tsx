@@ -10,14 +10,16 @@ import {
   Maximize2,
   Minimize2,
   FileText,
+  Pin,
 } from "lucide-react";
 import HazardPanel from "@/components/HazardPanel";
 import DesignPanel from "@/components/DesignPanel";
 import ReportDrawer from "@/components/ReportDrawer";
 import CompareDashboard from "@/components/CompareDashboard";
 import HistoryPanel from "@/components/HistoryPanel";
-import { fetchMaterials, historyEnabled } from "@/lib/api";
+import { fetchCapabilities, fetchMaterials, type ApiCapabilities, type CandidateInput } from "@/lib/api";
 import {
+  clampChamfer,
   fmt,
   PRESSURE_LIMIT_KPA,
   initialDesign,
@@ -55,13 +57,26 @@ export default function Home() {
   const [upload, setUpload] = useState<MeshUpload | null>(null);
   const [capacity, setCapacity] = useState("");
   const [report, setReport] = useState(false);
+  const [pinned, setPinned] = useState<CandidateInput[]>([]);
   const [view, setView] = useState(defaults);
   const [expanded, setExpanded] = useState(false);
   const [resetId, resetCamera] = useState(0);
 
-  const [canSave, setCanSave] = useState(false);
+  const [capabilities, setCapabilities] = useState<ApiCapabilities>({
+    historyEnabled: false,
+    maxCompareCandidates: 4,
+  });
+  const canSave = capabilities.historyEnabled;
+  const maxPinned = Math.max(1, Math.min(6, capabilities.maxCompareCandidates - 1));
+
   useEffect(() => {
-    historyEnabled().then(setCanSave).catch(() => setCanSave(false));
+    fetchCapabilities()
+      .then((caps) => {
+        setCapabilities(caps);
+        const capPinned = Math.max(1, Math.min(6, caps.maxCompareCandidates - 1));
+        setPinned((prev) => prev.slice(-capPinned));
+      })
+      .catch(() => setCapabilities({ historyEnabled: false, maxCompareCandidates: 4 }));
     fetchMaterials()
       .then(setCatalog)
       .catch(() => {
@@ -83,6 +98,37 @@ export default function Home() {
     setView(defaults);
     resetCamera((id) => id + 1);
     if (error) retry();
+  }
+
+  function pinCurrent(name: string) {
+    if (upload) return;
+    const raw = name.trim();
+    const label =
+      !raw || raw.toLowerCase() === "current configuration"
+        ? `Variant ${pinned.length + 1}`
+        : raw.slice(0, 80);
+    const candidate: CandidateInput = {
+      name: label,
+      building: {
+        width: design.width,
+        depth: design.depth,
+        height: design.height,
+        corner_chamfer: clampChamfer(design),
+        taper_ratio: design.taper_ratio,
+        roof_pitch: design.roof_type === "flat" || design.roof_type === "flat_parapet" ? 0 : design.roof_pitch,
+        roof_type: design.roof_type,
+        stilt_height: design.stilt_height,
+        stilt_shape: design.stilt_shape,
+        stilt_count: design.stilt_count,
+        dead_load_kpa: design.dead_load_kpa,
+      },
+      materials: { ...materials },
+    };
+    setPinned((prev) => [...prev.filter((item) => item.name !== label), candidate].slice(-maxPinned));
+  }
+
+  function removePinned(name: string) {
+    setPinned((prev) => prev.filter((item) => item.name !== name));
   }
 
   function loadSaved(rec: SavedSimulationRecord) {
@@ -132,8 +178,13 @@ export default function Home() {
           <button aria-pressed={tab === "studio"} onClick={() => setTab("studio")}>
             Viewport
           </button>
-          <button disabled={!!upload} title={upload ? "Comparison requires a parametric design" : undefined} aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
-            Compare
+          <button
+            disabled={!!upload}
+            title={upload ? "Comparison requires a parametric design" : undefined}
+            aria-pressed={tab === "compare"}
+            onClick={() => setTab("compare")}
+          >
+            Compare{pinned.length ? ` (${pinned.length})` : ""}
           </button>
           {canSave && <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
             History
@@ -147,6 +198,20 @@ export default function Home() {
           >
             {error ? "SOLVER OFFLINE" : pending ? "SOLVING" : "READY"}
           </span>
+          <button
+            className="btn"
+            aria-label="Pin current design to comparison"
+            title={
+              upload
+                ? "Comparison requires a parametric design"
+                : `Pin current design to Compare tab (${pinned.length}/${maxPinned})`
+            }
+            disabled={!!upload || pinned.length >= maxPinned}
+            onClick={() => pinCurrent(`Variant ${pinned.length + 1}`)}
+          >
+            <Pin size={13} />
+            <span className="reset-label">Pin</span>
+          </button>
           <button
             className="btn"
             aria-label="Reset simulation"
@@ -320,6 +385,11 @@ export default function Home() {
           materials={materials}
           capacity={capVal}
           input={input}
+          pinned={pinned}
+          maxPinned={maxPinned}
+          maxCandidates={capabilities.maxCompareCandidates}
+          onPinCurrent={pinCurrent}
+          onRemovePinned={removePinned}
           onSelectAngle={(angle) => {
             setHazard({ ...hazard, angle });
             setTab("studio");

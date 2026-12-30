@@ -16,6 +16,7 @@ app.get("/api/v1/materials/{category}/{material_id}")(main.get_material)
 # Single ASGI worker per container. Reject excess work rather than queueing it.
 SLOTS = anyio.CapacityLimiter(2)
 DEADLINE_SECONDS = 15
+MAX_COMPARE_CANDIDATES = 4
 
 
 def _execute(operation, request):
@@ -44,6 +45,7 @@ async def _bounded(operation, request):
 @app.get("/api/v1/meta")
 def meta():
     return {**main.meta(), "history_enabled": False,
+            "max_compare_candidates": MAX_COMPARE_CANDIDATES,
             "endpoints": sorted(f"{method} {route.path}" for route in app.routes
                                 for method in route.methods)}
 
@@ -69,7 +71,7 @@ async def sweep(request: main.WindSweepRequest):
 
 @app.post("/api/v1/compare")
 async def compare(request: main.CompareRequest):
-    if not request.candidates or len(request.candidates) > 4 or request.sweep_step_deg < 45:
+    if not request.candidates or len(request.candidates) > MAX_COMPARE_CANDIDATES or request.sweep_step_deg < 45:
         raise HTTPException(422, "Demo supports 2–4 inline designs and sweep steps of at least 45 degrees")
     return await _bounded(main.compare, request)
 
