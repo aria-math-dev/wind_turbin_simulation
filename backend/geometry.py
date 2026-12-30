@@ -83,6 +83,16 @@ def load_mesh(upload: Upload):
         raise ValueError("Expected a closed STL/OBJ in metres, 1–500 m, up to 5000 faces") from exc
 
 
+def rotate_mesh_z(mesh: trimesh.Trimesh, angle_rad: float) -> trimesh.Trimesh:
+    """Return a copy of *mesh* rotated counter-clockwise by *angle_rad* about the z-axis."""
+    if abs(angle_rad) < 1e-12:
+        return mesh
+    c, s = float(np.cos(angle_rad)), float(np.sin(angle_rad))
+    rot = np.array([[c, -s, 0.0], [s, c, 0.0], [0.0, 0.0, 1.0]], dtype=float)
+    verts = mesh.vertices @ rot.T
+    return trimesh.Trimesh(vertices=verts, faces=mesh.faces.copy(), process=False)
+
+
 def solid_grid(mesh, x, y, z):
     # Odd/even ray intersections along x. Offset rays off shared edges.
     y = y + 1.37e-8 * np.ptp(y)
