@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const backend = (process.env.SIMULATION_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 const config: NextConfig = {
+  poweredByHeader: false,
+  ...(process.env.CONTAINER_BUILD === "1" ? { output: "standalone" as const } : {}),
   async rewrites() {
     return [
       { source: "/api/health", destination: backend + "/health" },

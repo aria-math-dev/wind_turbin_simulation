@@ -179,7 +179,7 @@ export default function CompareDashboard({
       setComparison(compRes);
       setSweep(sweepRes);
     } catch {
-      setError("Comparison API unavailable. Verify Neon backend is running on port 8000.");
+      setError("Comparison could not finish. Check the design inputs and try again.");
     } finally {
       setLoading(false);
     }

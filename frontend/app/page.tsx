@@ -28,9 +28,10 @@ import DesignPanel from "@/components/DesignPanel";
 import ReportDrawer from "@/components/ReportDrawer";
 import CompareDashboard from "@/components/CompareDashboard";
 import HistoryPanel from "@/components/HistoryPanel";
-import { fetchMaterials } from "@/lib/api";
+import { fetchMaterials, historyEnabled } from "@/lib/api";
 import {
   fmt,
+  PRESSURE_LIMIT_KPA,
   initialDesign,
   initialHazard,
   initialMaterials,
@@ -70,7 +71,9 @@ export default function Home() {
   const [expanded, setExpanded] = useState(false);
   const [resetId, resetCamera] = useState(0);
 
+  const [canSave, setCanSave] = useState(false);
   useEffect(() => {
+    historyEnabled().then(setCanSave).catch(() => setCanSave(false));
     fetchMaterials()
       .then(setCatalog)
       .catch(() => {
@@ -82,7 +85,6 @@ export default function Home() {
   const input = requestFor(design, hazard, capVal, materials, upload);
   const { result, pending, error, errorMessage, retry } = useSimulation(input);
   const loads = result && metrics(result);
-  const pressures = result?.wind.surfaces.map((s) => s.pressure_kpa) ?? [];
 
   function reset() {
     setDesign(initialDesign);
@@ -116,6 +118,7 @@ export default function Home() {
     setHazard({
       speed: Math.round(rec.request.wind.speed_m_s * 3.6),
       angle: rec.request.wind.angle_deg ?? 0,
+      surgeAngle: rec.request.surge.angle_deg ?? null,
       terrain: rec.request.wind.terrain,
       depth: rec.request.surge.depth_m,
       froude: rec.request.surge.froude ?? 0.7,
@@ -143,14 +146,14 @@ export default function Home() {
             <Box size={15} />
             <span>3D Studio</span>
           </button>
-          <button aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
+          <button disabled={!!upload} title={upload ? "Comparison requires a parametric design" : undefined} aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
             <GitCompareArrows size={15} />
             <span>Compare</span>
           </button>
-          <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
+          {canSave && <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
             <History size={15} />
             <span>History</span>
-          </button>
+          </button>}
         </nav>
 
         <div className="ml-auto flex items-center gap-2.5">
@@ -234,19 +237,19 @@ export default function Home() {
                 {view.heat && result ? (
                   <div className="legend">
                     <div className="flex justify-between items-center">
-                      <b>Surface pressure</b>
+                      <b title="Interpolated zone estimates, clipped at the scale limits">Pressure estimate</b>
                       <small>kPa</small>
                     </div>
                     <div className="spectrum" />
                     <div className="flex justify-between">
                       <span>
-                        Push<small>+{fmt(Math.max(0, ...pressures), 2)}</small>
+                        Push<small>≥ +{PRESSURE_LIMIT_KPA}</small>
                       </span>
                       <span>
                         0<small>kPa</small>
                       </span>
                       <span>
-                        Suction<small>{fmt(Math.min(0, ...pressures), 2)}</small>
+                        Suction<small>≤ −{PRESSURE_LIMIT_KPA}</small>
                       </span>
                     </div>
                   </div>
@@ -342,7 +345,7 @@ export default function Home() {
         />
       )}
 
-      {tab === "history" && <HistoryPanel currentInput={input} onLoad={loadSaved} />}
+      {canSave && tab === "history" && <HistoryPanel currentInput={input} onLoad={loadSaved} />}
 
       <footer>
         <span>

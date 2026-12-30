@@ -1,3 +1,5 @@
+// Saturate at the same pressure in every run. Exact zone peaks remain in reports.
+export const PRESSURE_LIMIT_KPA = 5;
 export const terrains = ["open", "coastal", "urban"] as const;
 export type Terrain = typeof terrains[number];
 
@@ -27,6 +29,7 @@ export type Design = {
 export type Hazard = {
   speed: number;
   angle: number;
+  surgeAngle: number | null;
   terrain: Terrain;
   depth: number;
   froude: number;
@@ -73,6 +76,7 @@ export const initialHazard: Hazard = {
   depth: 1.0,
   terrain: "coastal",
   angle: 0,
+  surgeAngle: null,
   froude: 0.7,
   standard: "is875",
   include_breaking_wave: false,
@@ -149,6 +153,7 @@ export type RequestBody = {
   };
   surge: {
     depth_m: number;
+    angle_deg: number | null;
     froude: number;
     shear_capacity_kn: number | null;
     moment_capacity_kn_m: number | null;
@@ -176,6 +181,7 @@ export function requestFor(
     },
     surge: {
       depth_m: hazard.depth,
+      angle_deg: hazard.surgeAngle,
       froude: hazard.froude,
       shear_capacity_kn: capacity,
       moment_capacity_kn_m: hazard.moment_capacity_kn_m,

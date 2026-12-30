@@ -65,7 +65,17 @@ def evaluate(
     building: Any | None = None,
 ):
     critical: list[dict] = []
-    warnings: list[str] = []
+    warnings = [
+        "Educational estimates only. The score measures modelled capacity margins, not survival probability. "
+        "Generic thresholds, combined loads and mitigation factors are unverified for a specific building. "
+        "Connections, foundations, scour and full structural load paths are not assessed.",
+        "Flow and inundation are illustrative. The flat-bed grid may miss thin columns. "
+        "Global wind actions use external pressures only, separately from local cladding peaks.",
+    ]
+    if not wind.get("solver_diagnostics", {}).get("converged", True):
+        warnings.append("Flow diagnostics exceed the residual or divergence target. Treat streamlines as illustrative.")
+    if not surge.get("grid", {}).get("solver_diagnostics", {}).get("stable", True):
+        warnings.append("The water solver stopped early. Do not interpret this inundation grid.")
     worst = 0.0
 
     for surface in wind["surfaces"]:

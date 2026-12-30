@@ -89,8 +89,8 @@ export default function DesignPanel({
       setUploadError("Upload a closed .stl or .obj mesh file (in metres, Z-up).");
       return;
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setUploadError("File too large. Keep STL/OBJ under 1.4 MB.");
+    if (!file.size || file.size > MAX_UPLOAD_BYTES) {
+      setUploadError("Choose a non-empty STL/OBJ file up to 1.4 MB.");
       return;
     }
     const buf = await file.arrayBuffer();
@@ -140,7 +140,7 @@ export default function DesignPanel({
                   <TriangleAlert size={14} /> {count} weak zone{count > 1 ? "s" : ""}
                 </>
               ) : (
-                "No weak zones"
+                "No flagged zones"
               )}
             </b>
             <p>
@@ -166,6 +166,7 @@ export default function DesignPanel({
           Building design
         </h2>
         <div className="panel-body">
+          <p className="hint">Educational estimates only. The score measures modelled capacity margins. Connections, foundations and structural safety remain unverified.</p>
           <h3>Custom mesh (STL / OBJ)</h3>
           {upload ? (
             <div className="upload-chip">

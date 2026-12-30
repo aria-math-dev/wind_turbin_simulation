@@ -42,6 +42,7 @@ def build_json_report(
             "mesh_uploaded": "mesh" in request_payload and request_payload["mesh"] is not None,
         },
         "wind_assessment": {
+            "global_load_model": wind.get("global_load_model", "legacy"),
             "angle_deg": wind.get("angle_deg", 0.0),
             "peak_suction_kpa": wind.get("peak_suction_kpa", 0.0),
             "peak_pressure_kpa": wind.get("peak_pressure_kpa", 0.0),
@@ -185,4 +186,6 @@ def build_csv_report(report: dict) -> str:
     for surf in w["surfaces"]:
         writer.writerow(["wind_zone", surf["zone"], "cp", surf["cp"], "dimensionless"])
         writer.writerow(["wind_zone", surf["zone"], "net_pressure", surf["pressure_kpa"], "kPa"])
+    for warning in report["warnings"]:
+        writer.writerow(["scope", "limitations", "warning", warning, ""])
     return buf.getvalue()

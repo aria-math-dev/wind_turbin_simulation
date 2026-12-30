@@ -1,7 +1,7 @@
 name: Backend tests
 on:
   push:
-    branches: [codex/wind-surge-backend, main, 'feat/**']
+    branches: [main, 'codex/**', 'feat/**', 'deploy/**']
     paths: ['backend/**', 'config/building_codes.json', 'config/materials_db.json', '.github/workflows/backend.yml']
   pull_request:
     paths: ['backend/**', 'config/building_codes.json', 'config/materials_db.json']
@@ -9,6 +9,9 @@ permissions:
   contents: read
 jobs:
   test:
+    env:
+      OPENBLAS_NUM_THREADS: "1"
+      OMP_NUM_THREADS: "1"
     runs-on: ubuntu-latest
     timeout-minutes: 6
     steps:
@@ -23,3 +26,9 @@ jobs:
           .venv/bin/python -m pip install -r backend/requirements.txt
           .venv/bin/python -m pip check
           .venv/bin/python -m pytest -v -s backend/tests
+          .venv/bin/python -m backend.benchmark > benchmark.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: engineering-benchmark
+          path: benchmark.json

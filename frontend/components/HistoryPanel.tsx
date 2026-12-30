@@ -67,6 +67,10 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
     setError("");
     try {
       const rec = await getSimulation(id);
+      if (!rec.request.building) {
+        setError("This older upload has no saved geometry. Reopen the original file in Studio.");
+        return;
+      }
       onLoad(rec);
     } catch {
       setError("Failed to load saved simulation.");
@@ -90,7 +94,7 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
       <div className="dashboard-head">
         <div>
           <h2>Simulation History (SQLite Store)</h2>
-          <p className="hint">Save current runs, filter by terrain, or reload snapshots directly into the 3D scene.</p>
+          <p className="hint">{currentInput.mesh ? "Mesh files are never saved. Export a report from Studio." : "Save parametric runs, filter by terrain or reopen a design in Studio."}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <input
@@ -100,7 +104,7 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
-          <button className="primary" disabled={busy} onClick={() => void handleSave()}>
+          <button className="primary" disabled={busy || !!currentInput.mesh} onClick={() => void handleSave()}>
             <BookmarkPlus size={15} /> Save current run
           </button>
           <select

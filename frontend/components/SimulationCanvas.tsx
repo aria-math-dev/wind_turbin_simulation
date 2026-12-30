@@ -128,11 +128,16 @@ function UploadedBuilding({
   heat: boolean;
   onExtents?: (ext: [number, number, number]) => void;
 }) {
-  const parsed = useMemo(() => uploadedMeshGeometry(upload, surfaces), [upload, surfaces]);
+  const parsed = useMemo(() => {
+    try { return uploadedMeshGeometry(upload, surfaces); }
+    catch { return null; }
+  }, [upload, surfaces]);
   useEffect(() => {
+    if (!parsed) return;
     onExtents?.(parsed.extents);
     return () => parsed.geometry.dispose();
   }, [parsed, onExtents]);
+  if (!parsed) return null;
   return (
     <mesh geometry={parsed.geometry}>
       <meshStandardMaterial
@@ -489,7 +494,7 @@ export default function SimulationCanvas(props: Props) {
       <gridHelper args={[gridSize, Math.min(120, Math.round(gridSize / 2)), "#365774", "#20384e"]} position={[0, -0.04, 0]} />
 
       {/* Building stays anchored in world frame; 360-deg wind, streamlines, and surge rotate around it! */}
-      {upload ? (
+      {upload ? result && (
         <UploadedBuilding
           upload={upload}
           surfaces={result?.wind.surfaces ?? emptySurfaces}
