@@ -249,6 +249,10 @@ export type SurgeDiagnostics = {
   min_dt_s: number;
   max_froude_local: number;
   mass_ratio: number;
+  initial_volume_m3: number;
+  final_volume_m3: number;
+  net_boundary_inflow_m3: number;
+  mass_balance_error: number;
   stable: boolean;
 };
 
@@ -270,6 +274,7 @@ export type Result = {
   wind: {
     angle_deg?: number;
     standard?: WindStandard;
+    global_load_model?: string;
     surfaces: Surface[];
     vectors: Vector[];
     grid_shape: number[];

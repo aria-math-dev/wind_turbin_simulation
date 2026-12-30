@@ -77,6 +77,14 @@ def test_upload_report_provenance_and_no_irrecoverable_history():
         assert client.post("/api/v1/simulate", json={**body, "save_history": True}).status_code == 422
 
 
+def test_zero_demand_has_no_invented_stability_factor():
+    with TestClient(main.app) as client:
+        body = {"building": {"dead_load_kpa": 8}, "wind": {"speed_m_s": 0}}
+        risk = client.post("/simulate", json=body).json()["risk"]
+        assert risk["structural_summary"]["overturning_safety_factor"] is None
+        assert any("undefined" in note for note in risk["warnings"])
+
+
 def test_public_boundaries():
     with TestClient(demo.app) as client:
         meta = client.get("/api/v1/meta").json()

@@ -9,6 +9,8 @@ python -m venv .venv
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
+Use `python -m backend.benchmark` in the activated environment with `OPENBLAS_NUM_THREADS=1` for the numerical checks. The private app assumes a trusted local operator. Use the [stateless deployment](../docs/deployment.md) for shared demonstrations.
+
 Interactive OpenAPI docs are available at `http://127.0.0.1:8000/docs`.
 Full API contract: [docs/api_contract.md](../docs/api_contract.md) | Assumptions & benchmarks: [docs/assumptions_and_benchmarks.md](../docs/assumptions_and_benchmarks.md) | Physics spec: [docs/physics_spec.md](../docs/physics_spec.md).
 
@@ -21,4 +23,4 @@ Full API contract: [docs/api_contract.md](../docs/api_contract.md) | Assumptions
 - **Simulation History (`backend/storage.py`):** SQLite-backed run persistence (`MDP_DB_PATH` configurable) with filtering and retrieval (`GET/DELETE /api/v1/simulations`).
 - **Design Comparisons (`backend/comparison.py`):** Rank 2–10 inline candidates or saved simulations with percent load reductions and envelope cost deltas (`POST /api/v1/compare`).
 - **Engineering Report APIs (`backend/reporting.py`):** Export structured `json`, `markdown`, or `csv` engineering reports (`GET /api/v1/reports/{id}`, `POST /api/v1/reports`).
-- **Backward Compatibility:** `GET /health` and `POST /simulate` remain 100% compatible with existing frontend clients (`http://localhost:3000`).
+- **Backward Compatibility:** `GET /health` and `POST /simulate` support the frontend client (`http://localhost:3000`).

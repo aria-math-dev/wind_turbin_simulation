@@ -14,6 +14,14 @@ Machine-readable OpenAPI 3.1 specification: [`docs/openapi.json`](./openapi.json
 
 ---
 
+### Deployment profiles
+
+The table below describes the private service. In both profiles `GET /api/v1/meta` returns `history_enabled` and the available routes. Probe capabilities before showing save or load actions.
+
+The stateless demo exposes health, metadata, material reads, both simulation paths, sweep, inline comparison and inline reports. It rejects saved IDs and explicit persistence. Comparison accepts two to four inline parametric designs and steps of at least 45°. Public sweeps require a parametric design and a step of at least 15°. The demo omits saved reports, history, custom material registration and interactive API docs.
+
+POST bodies are capped at 2,000,000 bytes, including streamed bodies. Mesh files may contain up to 1,400,000 decoded bytes, 5,000 triangles and closed, finite geometry spanning 1–500 m per axis. Use metres and Z up. Requests over the body limit return 413. Invalid geometry or unsupported combinations return 422. Gateway throttling returns 429. Busy demo workers return 503 with Retry-After. Solver expiry returns 504. See [deployment](deployment.md) for limits.
+
 ## 2. Endpoint Summary
 
 | Method | Path | Purpose | Persistence |
@@ -21,7 +29,7 @@ Machine-readable OpenAPI 3.1 specification: [`docs/openapi.json`](./openapi.json
 | `GET` | `/health` | Liveness probe (`{"status": "ok"}`) | Read-only |
 | `GET` | `/api/v1/meta` | API version, supported standards, active solver engines, endpoint list | Read-only |
 | `POST` | `/simulate` | Legacy/frontend-compatible single-direction wind + surge simulation | Opt-in (`save_history=true`) |
-| `POST` | `/api/v1/simulate` | Versioned simulation returning full wind, surge, overturning moments, risk, and `simulation_id` | Persists by default (`save_history=false` to skip) |
+| `POST` | `/api/v1/simulate` | Versioned simulation returning full wind, surge, overturning moments, risk, and `simulation_id` | Private parametric designs persist by default (`save_history=false` to skip) |
 | `POST` | `/api/v1/wind/sweep` | 360-degree directional wind polar envelope and critical azimuth identification | Ephemeral |
 | `GET` | `/api/v1/simulations` | Paginated & filterable simulation history (`terrain`, `breached`, `min_score`, `max_score`, `label`, `limit`, `offset`) | Read-only |
 | `GET` | `/api/v1/simulations/{simulation_id}` | Full stored simulation request, summary, and result payload | Read-only |
@@ -81,6 +89,8 @@ Machine-readable OpenAPI 3.1 specification: [`docs/openapi.json`](./openapi.json
   }
 }
 ```
+The demo never persists a simulation. Mesh uploads are ephemeral in both profiles. An explicit request to save one returns 422. Reports flag `design_basis.mesh_uploaded` and omit the source file. Keep the original mesh separately for reproduction.
+
 *Alternative geometry:* Provide `"mesh": {"format": "stl"|"obj", "data_base64": "..."}` instead of `"building"` (mutually exclusive).
 
 **Response Schema (Key Fields):**
@@ -89,6 +99,7 @@ Machine-readable OpenAPI 3.1 specification: [`docs/openapi.json`](./openapi.json
   - `grid_shape` (`[48, 32, 32]`), `vectors` (`[[x, y, z, u, v, w], ...]` in world coordinates)
   - `angle_deg`, `standard`, `breached`, `peak_suction_kpa`, `peak_pressure_kpa`
   - `surfaces`: `[{"zone", "point_m", "cp", "pressure_kpa"}]` (negative = outward suction)
+  - `global_load_model` identifies the external load method. The current value is `external_mwfrs_centroid_v1`. Older reports without a marker use the legacy method.
   - `drag_force_kn`, `crosswind_force_kn`, `uplift_force_kn`, `base_shear_kn`
   - `overturning_moment_kn_m`, `torsional_moment_kn_m`, `moment_lever_arm_m`
   - `force_vector_kn` (`[Fx, Fy, Fz]`), `moment_vector_kn_m` (`[Mx, My, Mz]`)
@@ -100,9 +111,11 @@ Machine-readable OpenAPI 3.1 specification: [`docs/openapi.json`](./openapi.json
   - `base_shear_kn`, `total_extreme_base_shear_kn`, `overturning_moment_kn_m`, `moment_lever_arm_m`
   - `force_vector_kn`, `moment_vector_kn_m`
   - `grid`: `{"x_m", "y_m", "angle_deg", "elapsed_s", "depth_m", "max_depth_m", "solver_diagnostics"}`
+  - Grid diagnostics include `initial_volume_m3`, `final_volume_m3`, `net_boundary_inflow_m3` (positive inward) and dimensionless `mass_balance_error`. The legacy `mass_ratio` omits boundary flow.
 - `risk`:
   - `resilience_score` (`0..100`), `risk_rating` (`low|moderate|high|critical`)
   - `critical_zones`, `surge_assessed`, `moment_assessed`, `warnings`, `recommendations`
+  - `overturning_safety_factor` in the summary is null when dead load is absent or overturning demand is zero.
   - `structural_summary`: `wind_base_shear_kn`, `surge_base_shear_kn`, `combined_base_shear_kn`, `wind_overturning_moment_kn_m`, `surge_overturning_moment_kn_m`, `combined_overturning_moment_kn_m`, `restoring_moment_kn_m`, `overturning_safety_factor`, `combined_uplift_and_buoyancy_kn`
 
 ---

@@ -30,10 +30,9 @@ This document records the engineering assumptions, numerical solver improvements
    - For pitched roofs ($\theta_{\text{roof}} > 10^\circ$), `pitched_roof_by_angle_deg` already accounts for gable pitch reductions; the solver suppresses `roof_geometry` in `factor()` to prevent double-counting pitch mitigation.
    - Both inward (`cp_pos * mult + cpi`) and outward suction (`cp_neg * mult - cpi`) envelopes are evaluated on pitched windward slopes.
 3. **Global Force Integration Area Factor:**
-   - Cladding surface checks use small-area local $C_p$ ($K_a = 1.0$); integrated building base shear and overturning moments apply the IS 875 large-area averaging factor ($K_a = 0.80$) over active triangle centroids.
+   - Local checks use cladding coefficients, the larger absolute signed envelope and breach pressure. Global resultants use an independent signed external case. The centroid of each active triangle contributes −p A n and r × (−p A n) about the origin at grade. Walls and flat roofs use the configured MWFRS values. Pitched roofs above 10° use the lower windward branch and the leeward value. IS-mode global pressure uses the configured large-area assumption of 0.80. Internal pressure, corners and breach peaks are excluded from this resultant. This approximation is unsuitable for connection design or a code compliance check.
 4. **Potential Flow + Wake Deficit (`48 x 32 x 32`):**
-   - Upgraded from damped Jacobi to **Jacobi-Preconditioned Conjugate Gradient (PCG)** with Dirichlet far-field gauge pins ($\phi = 0$ at inlet/outlet planes), achieving relative residual $< 10^{-4}$ and discrete divergence $< 10^{-2}\text{ s}^{-1}$ in $< 0.2\text{ s}$.
-   - Flow streamlines are diagnostic visualization fields; design pressures follow code $C_p$ envelopes for engineering conservatism.
+   - Jacobi-preconditioned conjugate gradients solve the flow correction. The convergence flag requires relative residual below 0.001 and maximum divergence below 0.01 per second, measured before applying the illustrative wake deficit. Sparse velocity samples drive the visualisation independently of the coefficient-based load calculation.
 
 ---
 

@@ -117,27 +117,10 @@ function ParametricBuilding({
   );
 }
 
-function UploadedBuilding({
-  upload,
-  surfaces,
-  heat,
-  onExtents,
-}: {
-  upload: MeshUpload;
-  surfaces: Surface[];
+function UploadedBuilding({ parsed, heat }: {
+  parsed: ReturnType<typeof uploadedMeshGeometry>;
   heat: boolean;
-  onExtents?: (ext: [number, number, number]) => void;
 }) {
-  const parsed = useMemo(() => {
-    try { return uploadedMeshGeometry(upload, surfaces); }
-    catch { return null; }
-  }, [upload, surfaces]);
-  useEffect(() => {
-    if (!parsed) return;
-    onExtents?.(parsed.extents);
-    return () => parsed.geometry.dispose();
-  }, [parsed, onExtents]);
-  if (!parsed) return null;
   return (
     <mesh geometry={parsed.geometry}>
       <meshStandardMaterial
@@ -472,12 +455,25 @@ function Camera({
 }
 
 export default function SimulationCanvas(props: Props) {
-  const { design, hazard, result, upload, paused, heat, wind, water, forces } = props;
-  const uploadExtRef = useRef<[number, number, number] | undefined>(undefined);
+  const { hazard, result, upload, paused, heat, wind, water, forces } = props;
+  const parsed = useMemo(() => {
+    if (!upload || !result) return null;
+    try { return uploadedMeshGeometry(upload, result.wind.surfaces); }
+    catch { return null; }
+  }, [upload, result]);
+  useEffect(() => () => parsed?.geometry.dispose(), [parsed]);
+  // Three.js uses X, height, -Y. Fit the scene and overlays to the accepted file.
+  const design = useMemo(() => parsed ? {
+    ...props.design, depth: parsed.extents[0], height: parsed.extents[1],
+    width: parsed.extents[2], stilt_height: 0,
+  } : props.design, [parsed, props.design]);
+  if (upload && result && !parsed) {
+    return <p role="alert">3D preview unavailable for this file. Check its coordinates and format.</p>;
+  }
   const angleDeg = result?.wind.angle_deg ?? hazard.angle;
   const span = Math.max(design.width, design.depth, 16);
   const totalH = design.stilt_height + design.height;
-  const gridSize = Math.max(200, span * 6);
+  const gridSize = Math.max(200, span * 6, totalH * 6);
 
   return (
     <Canvas
@@ -487,22 +483,15 @@ export default function SimulationCanvas(props: Props) {
       fallback={<p>Enable WebGL to use the 3D view.</p>}
     >
       <color attach="background" args={["#0d1928"]} />
-      <fog attach="fog" args={["#0d1928", Math.max(65, span * 2.5), Math.max(180, gridSize * 1.1)]} />
+      <fog attach="fog" args={["#0d1928", Math.max(65, span * 2.5, totalH * 2.5), Math.max(180, gridSize * 1.1)]} />
       <hemisphereLight intensity={1.75} color="#ecf8ff" groundColor="#8daed8" />
       <directionalLight position={[-25, 42, 22]} intensity={1.55} />
       <directionalLight position={[28, 22, -18]} intensity={0.45} color="#7dd3fc" />
       <gridHelper args={[gridSize, Math.min(120, Math.round(gridSize / 2)), "#365774", "#20384e"]} position={[0, -0.04, 0]} />
 
       {/* Building stays anchored in world frame; 360-deg wind, streamlines, and surge rotate around it! */}
-      {upload ? result && (
-        <UploadedBuilding
-          upload={upload}
-          surfaces={result?.wind.surfaces ?? emptySurfaces}
-          heat={heat}
-          onExtents={(ext) => {
-            uploadExtRef.current = ext;
-          }}
-        />
+      {upload ? parsed && (
+        <UploadedBuilding parsed={parsed} heat={heat} />
       ) : (
         <ParametricBuilding
           design={design}
@@ -519,7 +508,7 @@ export default function SimulationCanvas(props: Props) {
           angleDeg={angleDeg}
           speed={hazard.speed}
           paused={paused}
-          extents={upload ? uploadExtRef.current : undefined}
+          extents={parsed?.extents}
         />
       )}
 

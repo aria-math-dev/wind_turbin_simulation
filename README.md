@@ -34,10 +34,14 @@ Severe coastal storms and cyclones combine high-velocity boundary-layer winds, i
 
 ## Repository Structure
 
-On the `main` branch:
+Galeform integrates the FastAPI solver, Next.js workspace and a stateless demonstration service.
 
 ```text
 wind_turbin_simulation/
+├── backend/                 # Simulation, screening, reports and tests
+├── frontend/                # 3D studio and Playwright tests
+├── compose.yaml             # Loopback-only demo gateway
+├── deploy/                  # Gateway routing and request limits
 ├── README.md
 ├── config/
 │   └── building_codes.json   # Machine-readable IS 875 / ASCE 7-22 / FEMA P-55 parameters (v1.0.0)
@@ -124,7 +128,13 @@ Dimensionless load-reduction factors relative to a sharp-edged, flat-roof, groun
 
 ## Quick Start
 
-Clone the repository and load the building-code configuration directly in your simulation or analysis scripts:
+For the stateless educational demo, run `docker compose up --build --wait` from the repository root and visit [Galeform](http://127.0.0.1:8080). Stop it with `docker compose down`.
+
+For local history, run the [private API](backend/README.md) and [frontend](frontend/README.md) on the same machine. Keep the private API on loopback. It has no authentication.
+
+See the [integration review and benchmark evidence](docs/integration-review.md), [API contract](docs/api_contract.md) and [deployment runbook](docs/deployment.md).
+
+To inspect the underlying data directly, clone the project and use the configuration example below.
 
 ```bash
 git clone https://github.com/aria-math-dev/wind_turbin_simulation.git
@@ -150,11 +160,14 @@ print(f"Mumbai Vb: {vb_mumbai} m/s | Coastal alpha: {coastal['power_law_exponent
 
 ## Active Development Branches
 
-Simulation engines and UI prototypes are under active development on feature branches:
+The integration branch combines the following work. The separate Windform prototype stays independent.
 
 | Branch | Status | Summary |
 | :--- | :--- | :--- |
-| `main` | Default | Physics specification (`docs/physics_spec.md`) and building-code dataset (`config/building_codes.json`). |
+| `codex/integration` | Review | Integrated API, UI, benchmark harness and deployment checks. |
+| `feat/mdp-backend-physics-apis` | Included | Directional solvers, history, comparisons and reporting. |
+| `feat/mdp-frontend-3d-viz` | Included | 3D studio, uploads, comparisons and reports. |
+| `deploy/galeform-demo` | Included | Base for the restricted demo service. |
 | `codex/wind-surge-backend` | Feature branch | Python 3.11 **FastAPI** screening API (`POST /simulate`, `GET /health`) with 3D wind-field solver, shallow-water storm-surge grid, STL/OBJ mesh upload support, risk scoring, and `pytest` CI workflow. See `backend/README.md` on that branch to run locally. |
 | `copilot/simulate-winds-weather-patterns` | Draft PR #1 | Lightweight zero-dependency browser prototype (**Windform**) for exploring simplified wind-field scenarios and conceptual building-massing forces. |
 

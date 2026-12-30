@@ -124,6 +124,8 @@ def evaluate(
     surge_moment_kn_m = float(surge.get("overturning_moment_kn_m", 0.0))
 
     moment_assessed = moment_capacity is not None
+    if not moment_assessed and combined_moment_kn_m > 0:
+        warnings.append("Overturning capacity is unspecified. The score excludes moment demand.")
     if moment_capacity is not None:
         m_ratio = combined_moment_kn_m / moment_capacity
         worst = max(worst, m_ratio)
@@ -146,7 +148,10 @@ def evaluate(
         net_down_kn = max(0.0, dead_weight_kn - float(wind.get("uplift_force_kn", 0.0)) - float(surge.get("buoyancy_kn", 0.0)))
         half_base = 0.5 * min(building.width, building.depth)
         restoring_moment_kn_m = round(net_down_kn * half_base, 3)
-        overturning_fos = round(restoring_moment_kn_m / combined_moment_kn_m, 3) if combined_moment_kn_m > 1e-6 else 99.9
+        if combined_moment_kn_m > 1e-6:
+            overturning_fos = round(restoring_moment_kn_m / combined_moment_kn_m, 3)
+        else:
+            warnings.append("Overturning factor is undefined at zero overturning demand.")
 
     score = round(100.0 * max(0.0, 1.0 - worst), 2)
     return {

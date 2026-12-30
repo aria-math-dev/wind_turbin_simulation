@@ -1,0 +1,152 @@
+{
+  "environment": {
+    "os": "Windows",
+    "arch": "AMD64",
+    "python": "3.13.17",
+    "numpy": "2.6.0",
+    "scipy": "1.18.1",
+    "OPENBLAS_NUM_THREADS": "1"
+  },
+  "case": {
+    "building": {
+      "width": 20.0,
+      "depth": 16.0,
+      "height": 12.0,
+      "corner_chamfer": 0,
+      "taper_ratio": 0,
+      "roof_pitch": 0,
+      "roof_type": "flat",
+      "stilt_height": 0,
+      "stilt_shape": "square",
+      "stilt_count": 4,
+      "dead_load_kpa": null
+    },
+    "wind": {
+      "speed_m_s": 44.0,
+      "terrain": "coastal",
+      "angle_deg": 0.0,
+      "standard": "is875",
+      "risk_category": "general_50yr",
+      "cyclonic_importance": "general_structures",
+      "topography_factor": 1.0
+    },
+    "glass": "annealed_6mm"
+  },
+  "wind_p95_seconds": 0.11761729999852832,
+  "wind_samples_seconds": [
+    0.10846469999887631,
+    0.09421669999937876,
+    0.13376029999926686,
+    0.07721279999896069,
+    0.11294810000072175,
+    0.0937166999992769,
+    0.08246040000085486,
+    0.08917829999882088,
+    0.08476250000057917,
+    0.08933729999989737,
+    0.0817139999999199,
+    0.08494480000081239,
+    0.08819020000009914,
+    0.0981865999983711,
+    0.09138569999959145,
+    0.11761729999852832,
+    0.1083770999994158,
+    0.08383780000076513,
+    0.08818050000081712,
+    0.10213350000049104,
+    0.093655900000158,
+    0.09184739999909652,
+    0.11427700000058394,
+    0.08622999999897729,
+    0.07963050000034855,
+    0.08010289999947418,
+    0.08697349999965809,
+    0.08497180000085791,
+    0.10488330000043788,
+    0.07830199999989418
+  ],
+  "wind_diagnostics": {
+    "method": "jacobi_pcg",
+    "iterations": 198,
+    "initial_residual": 489.764056,
+    "final_residual": 0.048183,
+    "relative_residual": 9.8e-05,
+    "max_divergence_1_s": 0.001098,
+    "converged": true
+  },
+  "open_terrain_10m": {
+    "100": {
+      "kpa": 0.4629629629629629,
+      "relative_error": 7.999360051214044e-05
+    },
+    "150": {
+      "kpa": 1.0416666666666665,
+      "relative_error": 0.0003198976327577485
+    },
+    "200": {
+      "kpa": 1.8518518518518516,
+      "relative_error": 7.999360051214044e-05
+    },
+    "250": {
+      "kpa": 2.8935238095238094,
+      "relative_error": 0.00016454404844190584
+    },
+    "280": {
+      "kpa": 3.6296190476190473,
+      "relative_error": 0.00010494555949103201
+    },
+    "300": {
+      "kpa": 4.166666666666667,
+      "relative_error": 7.999360051180737e-05
+    }
+  },
+  "uniform_wall": {
+    "force_kn": [
+      480.0,
+      0.0,
+      0.0
+    ],
+    "moment_kn_m": [
+      0.0,
+      2880.0,
+      0.0
+    ]
+  },
+  "surge": {
+    "hydrostatic_kn": 402.21,
+    "hydrodynamic_base_shear_kn": 394.16579999999993,
+    "base_shear_kn": 796.3757999999999,
+    "overturning_moment_kn_m": 662.306
+  },
+  "surge_relative_errors": {
+    "hydrostatic_kn": 0.0,
+    "hydrodynamic_base_shear_kn": 1.0655301012407747e-05,
+    "base_shear_kn": 5.273864235766368e-06,
+    "overturning_moment_kn_m": 6.039467922769326e-06
+  },
+  "water": {
+    "method": "ssp_rk2_rusanov_kp",
+    "steps": 40,
+    "min_dt_s": 0.048925,
+    "max_froude_local": 0.7903,
+    "initial_volume_m3": 7040.0,
+    "final_volume_m3": 7040.338754519795,
+    "net_boundary_inflow_m3": 0.3387545197947881,
+    "mass_balance_error": 5.771898110977376e-18,
+    "mass_ratio": 1.0,
+    "stable": true
+  },
+  "checks": {
+    "pressure": true,
+    "wall_integration": true,
+    "surge": true,
+    "mass": true,
+    "wind_p95": true,
+    "wind_convergence": true
+  },
+  "unverified": [
+    "wind tunnel Cp",
+    "grid refinement",
+    "site loads and structural capacities"
+  ]
+}
