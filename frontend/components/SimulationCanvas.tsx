@@ -65,7 +65,7 @@ function Facade({ design }: { design: Design }) {
       <bufferGeometry>
         <bufferAttribute attach="attributes-position" args={[lines, 3]} />
       </bufferGeometry>
-      <lineBasicMaterial color="#0b2444" transparent opacity={0.28} />
+      <lineBasicMaterial color="#334155" transparent opacity={0.16} />
     </lineSegments>
   );
 }
@@ -91,26 +91,27 @@ function ParametricBuilding({
 
   return (
     <group>
-      <mesh geometry={shape}>
+      <mesh geometry={shape} castShadow receiveShadow>
         <meshStandardMaterial
           key={String(heat)}
           vertexColors={heat}
-          color={heat ? "#ffffff" : "#a6b9cc"}
-          roughness={0.72}
+          color={heat ? "#ffffff" : "#d8dee7"}
+          roughness={0.82}
+          metalness={0.04}
           side={T.DoubleSide}
         />
-        <Edges key={shape.uuid} threshold={12} color="#cdeeff" transparent opacity={0.44} />
+        <Edges key={shape.uuid} threshold={12} color="#1e293b" transparent opacity={0.34} />
       </mesh>
       <Facade design={design} />
       {design.stilt_height > 0 &&
         cols.map(([x, z], idx) => (
-          <mesh key={idx} position={[x, design.stilt_height / 2, z]}>
+          <mesh key={idx} position={[x, design.stilt_height / 2, z]} castShadow receiveShadow>
             {design.stilt_shape === "circular" ? (
               <cylinderGeometry args={[colW / 2, colW / 2, design.stilt_height, 16]} />
             ) : (
               <boxGeometry args={[colW, design.stilt_height, colW]} />
             )}
-            <meshStandardMaterial color="#a4b4c7" roughness={0.65} />
+            <meshStandardMaterial color="#94a3b8" roughness={0.78} />
           </mesh>
         ))}
     </group>
@@ -134,15 +135,16 @@ function UploadedBuilding({
     return () => parsed.geometry.dispose();
   }, [parsed, onExtents]);
   return (
-    <mesh geometry={parsed.geometry}>
+    <mesh geometry={parsed.geometry} castShadow receiveShadow>
       <meshStandardMaterial
         key={String(heat)}
         vertexColors={heat}
-        color={heat ? "#ffffff" : "#a6b9cc"}
-        roughness={0.72}
+        color={heat ? "#ffffff" : "#d8dee7"}
+        roughness={0.82}
+        metalness={0.04}
         side={T.DoubleSide}
       />
-      <Edges key={parsed.geometry.uuid} threshold={16} color="#cdeeff" transparent opacity={0.38} />
+      <Edges key={parsed.geometry.uuid} threshold={16} color="#1e293b" transparent opacity={0.32} />
     </mesh>
   );
 }
@@ -192,7 +194,6 @@ function WindField({
       <shaderMaterial
         transparent
         depthWrite={false}
-        blending={T.AdditiveBlending}
         uniforms={uniforms}
         vertexShader={`
           attribute float phase;
@@ -214,8 +215,11 @@ function WindField({
           varying float fade;
           void main() {
             float tail = fract(t - offset);
-            float a = 0.09 + 0.78 * pow(tail, 5.0) + 0.30 * step(0.96, tail);
-            gl_FragColor = vec4(0.42, 0.90, 1.0, fade * a);
+            float pulse = pow(tail, 5.0);
+            vec3 base = vec3(0.14, 0.34, 0.68);
+            vec3 tip = vec3(0.02, 0.52, 0.78);
+            float a = (0.14 + 0.58 * pulse + 0.18 * step(0.96, tail)) * fade;
+            gl_FragColor = vec4(mix(base, tip, pulse), a);
           }
         `}
       />
@@ -246,9 +250,9 @@ function SurgeSurface({
     const indices: number[] = [];
 
     const maxD = Math.max(incidentDepth * 1.25, grid.max_depth_m, 0.5);
-    const deep = new T.Color("#064572");
-    const mid = new T.Color("#0ea5e9");
-    const crest = new T.Color("#7ef9e2");
+    const deep = new T.Color("#075985");
+    const mid = new T.Color("#0284c7");
+    const crest = new T.Color("#bae6fd");
     const col = new T.Color();
 
     for (let i = 0; i < nx; i++) {
@@ -256,7 +260,6 @@ function SurgeSurface({
       for (let j = 0; j < ny; j++) {
         const ly = grid.y_m[j];
         const d = grid.depth_m[i]?.[j] ?? 0;
-        // Rotate wind-aligned shallow-water grid into solver world (x, y), then Three Y-up (x, d, -y).
         const wx = lx * cosA - ly * sinA;
         const wy = lx * sinA + ly * cosA;
         const idx = i * ny + j;
@@ -281,7 +284,6 @@ function SurgeSurface({
         const d10 = grid.depth_m[i + 1]?.[j] ?? 0;
         const d01 = grid.depth_m[i]?.[j + 1] ?? 0;
         const d11 = grid.depth_m[i + 1]?.[j + 1] ?? 0;
-        // Omit dry solid-interior cells so the water wraps cleanly around the structure.
         if (d00 < 0.02 && d10 < 0.02 && d01 < 0.02 && d11 < 0.02) continue;
         const a = i * ny + j;
         const b = (i + 1) * ny + j;
@@ -300,10 +302,7 @@ function SurgeSurface({
 
   useEffect(() => () => geometry?.dispose(), [geometry]);
 
-  const uniforms = useMemo(() => ({ time: { value: 0 }, incident: { value: incidentDepth } }), []);
-  useEffect(() => {
-    uniforms.incident.value = incidentDepth;
-  }, [incidentDepth, uniforms]);
+  const uniforms = useMemo(() => ({ time: { value: 0 } }), []);
   useFrame((_, dt) => {
     if (!paused) uniforms.time.value += Math.min(dt, 0.05);
   });
@@ -316,15 +315,14 @@ function SurgeSurface({
         <meshStandardMaterial
           vertexColors
           transparent
-          opacity={0.78}
-          roughness={0.22}
-          metalness={0.18}
+          opacity={0.62}
+          roughness={0.28}
+          metalness={0.08}
           side={T.DoubleSide}
         />
       </mesh>
-      {/* Subtle outer sea plane extending past the shallow-water solver domain */}
       <mesh position={[0, Math.max(0.02, incidentDepth - 0.03), 0]} rotation={[-Math.PI / 2, 0, 0]}>
-        <planeGeometry args={[280, 280, 64, 64]} />
+        <planeGeometry args={[280, 280, 48, 48]} />
         <shaderMaterial
           transparent
           depthWrite={false}
@@ -334,17 +332,15 @@ function SurgeSurface({
             varying vec2 p;
             void main() {
               p = position.xy;
-              float h = 0.03 * sin(p.x * 0.6 - time * 1.4) + 0.02 * sin(p.y * 0.9 + time);
+              float h = 0.02 * sin(p.x * 0.6 - time * 1.2) + 0.015 * sin(p.y * 0.9 + time);
               gl_Position = projectionMatrix * modelViewMatrix * vec4(p, h, 1.0);
             }
           `}
           fragmentShader={`
             varying vec2 p;
-            uniform float time;
             void main() {
-              float v = sin(p.x * 1.1 - time * 0.9) * 0.5 + sin(p.y * 1.4 + time * 0.7) * 0.5;
-              float fade = 1.0 - smoothstep(28.0, 115.0, length(p));
-              gl_FragColor = vec4(vec3(0.03, 0.30, 0.52) + vec3(0.06, 0.16, 0.22) * max(v, 0.0), 0.26 * fade);
+              float fade = 1.0 - smoothstep(26.0, 110.0, length(p));
+              gl_FragColor = vec4(0.05, 0.45, 0.72, 0.20 * fade);
             }
           `}
         />
@@ -353,81 +349,88 @@ function SurgeSurface({
   );
 }
 
-/** 3D force vector arrows and pulsing critical-zone beacons from real solver output. */
-function ForceAndZoneOverlays({
+/** Ground-plane CAD azimuth compass ring + clean directional chevron + critical zone pins. */
+function CompassAndZoneOverlays({
   result,
   design,
   hazard,
-  paused,
 }: {
-  result: Result;
+  result?: Result;
   design: Design;
   hazard: Hazard;
-  paused: boolean;
 }) {
-  const pulseRef = useRef<T.Group>(null);
-  const scaleSpan = Math.max(design.width, design.depth, 16);
-  const windAngle = ((result.wind.angle_deg ?? hazard.angle) * Math.PI) / 180;
-  const surgeAngle = ((result.surge.angle_deg ?? hazard.angle) * Math.PI) / 180;
+  const radius = Math.max(design.width, design.depth, 16) * 0.88 + 4;
+  const angleRad = ((result?.wind.angle_deg ?? hazard.angle) * Math.PI) / 180;
 
-  const windDir = useMemo(
-    () => new T.Vector3(Math.cos(windAngle), 0, -Math.sin(windAngle)).normalize(),
-    [windAngle],
-  );
-  const surgeDir = useMemo(
-    () => new T.Vector3(Math.cos(surgeAngle), 0, -Math.sin(surgeAngle)).normalize(),
-    [surgeAngle],
-  );
+  const ringPoints = useMemo(() => {
+    const pts: number[] = [];
+    const segs = 96;
+    for (let i = 0; i < segs; i++) {
+      const a0 = (i / segs) * Math.PI * 2;
+      const a1 = ((i + 1) / segs) * Math.PI * 2;
+      pts.push(
+        Math.cos(a0) * radius, 0.04, -Math.sin(a0) * radius,
+        Math.cos(a1) * radius, 0.04, -Math.sin(a1) * radius,
+      );
+    }
+    // Cardinal tick marks every 45 deg
+    for (let deg = 0; deg < 360; deg += 45) {
+      const a = (deg * Math.PI) / 180;
+      const tick = deg % 90 === 0 ? 1.5 : 0.75;
+      pts.push(
+        Math.cos(a) * radius, 0.04, -Math.sin(a) * radius,
+        Math.cos(a) * (radius + tick), 0.04, -Math.sin(a) * (radius + tick),
+      );
+    }
+    return new Float32Array(pts);
+  }, [radius]);
 
-  const windOrigin = useMemo(
-    () => windDir.clone().multiplyScalar(-(scaleSpan * 0.95 + 10)).setY(design.stilt_height + design.height * 0.6),
-    [windDir, scaleSpan, design.stilt_height, design.height],
-  );
-  const surgeOrigin = useMemo(
-    () => surgeDir.clone().multiplyScalar(-(scaleSpan * 0.9 + 8)).setY(Math.max(0.8, hazard.depth * 0.6)),
-    [surgeDir, scaleSpan, hazard.depth],
-  );
+  // Approach chevron positioned upwind at -(radius + 2.5), pointing inward toward building.
+  const pointerPos: [number, number, number] = [
+    -Math.cos(angleRad) * (radius + 2.2),
+    0.08,
+    Math.sin(angleRad) * (radius + 2.2),
+  ];
 
-  const windArrowLen = Math.min(20, Math.max(5, (result.wind.base_shear_kn ?? 200) / 120));
-  const surgeArrowLen = Math.min(20, Math.max(5, result.surge.base_shear_kn / 150));
-
-  const beacons = useMemo(
+  const pins = useMemo(
     () =>
-      (result.risk.critical_zones ?? emptyFailures)
+      (result?.risk.critical_zones ?? emptyFailures)
         .filter((z) => Array.isArray(z.point_m) && z.point_m.length === 3)
         .slice(0, 6)
         .map((z) => ({
           key: z.zone,
           pos: solverToThree(z.point_m!),
-          color: z.severity === "ultimate" ? "#ff4d63" : "#ffb755",
+          color: z.severity === "ultimate" ? "#dc2626" : "#d97706",
         })),
-    [result.risk.critical_zones],
+    [result?.risk.critical_zones],
   );
-
-  useFrame(({ clock }) => {
-    if (!pulseRef.current || paused) return;
-    const s = 1 + 0.25 * Math.sin(clock.elapsedTime * 4.5);
-    pulseRef.current.children.forEach((child) => {
-      child.scale.setScalar(s);
-    });
-  });
 
   return (
     <group>
-      {hazard.speed > 0 && (
-        <arrowHelper args={[windDir, windOrigin, windArrowLen, "#56e1c1", 2.1, 1.3]} />
-      )}
-      {hazard.depth > 0 && result.surge.base_shear_kn > 0 && (
-        <arrowHelper args={[surgeDir, surgeOrigin, surgeArrowLen, "#38bdf8", 2.0, 1.3]} />
-      )}
-      <group ref={pulseRef}>
-        {beacons.map((b) => (
-          <mesh key={b.key} position={[b.pos.x, b.pos.y + 0.35, b.pos.z]}>
-            <sphereGeometry args={[0.55, 16, 16]} />
-            <meshBasicMaterial color={b.color} transparent opacity={0.92} />
-          </mesh>
-        ))}
+      <lineSegments>
+        <bufferGeometry>
+          <bufferAttribute attach="attributes-position" args={[ringPoints, 3]} />
+        </bufferGeometry>
+        <lineBasicMaterial color="#64748b" transparent opacity={0.55} />
+      </lineSegments>
+
+      {/* Directional wind approach pointer on the ground plane */}
+      <group position={pointerPos} rotation={[0, angleRad - Math.PI / 2, 0]}>
+        <mesh rotation={[Math.PI / 2, 0, 0]}>
+          <coneGeometry args={[0.9, 2.6, 4]} />
+          <meshStandardMaterial color="#1d4ed8" roughness={0.5} />
+        </mesh>
       </group>
+
+      {/* Pinpoint critical zone markers */}
+      {pins.map((p) => (
+        <group key={p.key} position={[p.pos.x, p.pos.y, p.pos.z]}>
+          <mesh position={[0, 0.35, 0]}>
+            <sphereGeometry args={[0.32, 14, 14]} />
+            <meshStandardMaterial color={p.color} roughness={0.4} />
+          </mesh>
+        </group>
+      ))}
     </group>
   );
 }
@@ -446,8 +449,8 @@ function Camera({
   useEffect(() => {
     const aspectPad = Math.max(1, (0.98 * size.height) / Math.max(1, size.width));
     const factor = Math.max(1, Math.max(span / 22, height / 16)) * aspectPad;
-    camera.position.set(-34 * factor, 28 * factor, 44 * factor);
-    controls.current?.target.set(0, Math.max(6, height * 0.48), 0);
+    camera.position.set(-34 * factor, 26 * factor, 42 * factor);
+    controls.current?.target.set(0, Math.max(6, height * 0.45), 0);
     controls.current?.update();
   }, [camera, resetId, size.width, size.height, span, height]);
 
@@ -476,19 +479,40 @@ export default function SimulationCanvas(props: Props) {
 
   return (
     <Canvas
-      dpr={[1, 1.8]}
-      camera={{ fov: 39, position: [-34, 28, 44], near: 0.2, far: Math.max(400, gridSize * 3) }}
+      shadows
+      dpr={[1, 2]}
+      camera={{ fov: 38, position: [-34, 26, 42], near: 0.2, far: Math.max(400, gridSize * 3) }}
       gl={{ antialias: true, toneMapping: T.NoToneMapping }}
       fallback={<p>Enable WebGL to use the 3D view.</p>}
     >
-      <color attach="background" args={["#0d1928"]} />
-      <fog attach="fog" args={["#0d1928", Math.max(65, span * 2.5), Math.max(180, gridSize * 1.1)]} />
-      <hemisphereLight intensity={1.75} color="#ecf8ff" groundColor="#8daed8" />
-      <directionalLight position={[-25, 42, 22]} intensity={1.55} />
-      <directionalLight position={[28, 22, -18]} intensity={0.45} color="#7dd3fc" />
-      <gridHelper args={[gridSize, Math.min(120, Math.round(gridSize / 2)), "#365774", "#20384e"]} position={[0, -0.04, 0]} />
+      <color attach="background" args={["#e8ecf1"]} />
+      <fog attach="fog" args={["#e8ecf1", Math.max(75, span * 3), Math.max(210, gridSize * 1.15)]} />
 
-      {/* Building stays anchored in world frame; 360-deg wind, streamlines, and surge rotate around it! */}
+      <hemisphereLight intensity={1.35} color="#ffffff" groundColor="#cbd5e1" />
+      <directionalLight
+        position={[-32, 54, 28]}
+        intensity={1.25}
+        castShadow
+        shadow-mapSize-width={1024}
+        shadow-mapSize-height={1024}
+        shadow-camera-left={-span * 2}
+        shadow-camera-right={span * 2}
+        shadow-camera-top={span * 2}
+        shadow-camera-bottom={-span * 2}
+        shadow-bias={-0.0004}
+      />
+      <directionalLight position={[26, 20, -24]} intensity={0.35} color="#e2e8f0" />
+
+      {/* Matte architectural site plinth receiving soft shadows */}
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, -0.04, 0]} receiveShadow>
+        <planeGeometry args={[gridSize * 1.4, gridSize * 1.4]} />
+        <meshStandardMaterial color="#e2e7ee" roughness={0.95} metalness={0} />
+      </mesh>
+      <gridHelper
+        args={[gridSize, Math.min(100, Math.round(gridSize / 2)), "#b6c2d1", "#cfd7e2"]}
+        position={[0, -0.02, 0]}
+      />
+
       {upload ? (
         <UploadedBuilding
           upload={upload}
@@ -522,9 +546,7 @@ export default function SimulationCanvas(props: Props) {
         <SurgeSurface result={result} incidentDepth={hazard.depth} paused={paused} />
       )}
 
-      {forces && result && (
-        <ForceAndZoneOverlays result={result} design={design} hazard={hazard} paused={paused} />
-      )}
+      {forces && <CompassAndZoneOverlays result={result} design={design} hazard={hazard} />}
 
       <Camera resetId={props.resetId} span={span} height={totalH} />
     </Canvas>

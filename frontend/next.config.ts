@@ -1,13 +1,7 @@
 import type { NextConfig } from "next";
 
-const backend = (process.env.SIMULATION_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
-const config: NextConfig = {
-  async rewrites() {
-    return [
-      { source: "/api/health", destination: backend + "/health" },
-      { source: "/api/simulate", destination: backend + "/simulate" },
-      { source: "/api/v1/:path*", destination: backend + "/api/v1/:path*" },
-    ];
-  },
-};
+// API requests under /api/* are handled at runtime by app/api/[...path]/route.ts
+// so SIMULATION_API_URL and optional VERCEL_AUTOMATION_BYPASS_SECRET work without rebuilds.
+const config: NextConfig = {};
+
 export default config;

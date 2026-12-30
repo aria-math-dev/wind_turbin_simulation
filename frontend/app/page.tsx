@@ -3,25 +3,13 @@
 import dynamic from "next/dynamic";
 import { useEffect, useState } from "react";
 import {
-  FileText,
-  Wind,
-  Waves,
   RotateCcw,
   Scan,
   Pause,
   Play,
-  Maximize,
-  Minimize,
-  Layers,
-  ArrowUpFromLine,
-  MoveHorizontal,
-  MousePointer2,
-  AlertCircle,
-  GitCompareArrows,
-  History,
-  Box,
-  Compass,
-  RotateCw,
+  Maximize2,
+  Minimize2,
+  FileText,
 } from "lucide-react";
 import HazardPanel from "@/components/HazardPanel";
 import DesignPanel from "@/components/DesignPanel";
@@ -49,10 +37,10 @@ const SimulationCanvas = dynamic(() => import("@/components/SimulationCanvas"), 
 
 const defaults = { heat: true, wind: true, water: true, forces: true, paused: false };
 const layers = [
-  ["heat", "Pressure", Layers],
-  ["wind", "Wind", Wind],
-  ["water", "Water", Waves],
-  ["forces", "Forces", Compass],
+  ["heat", "Pressure"],
+  ["wind", "Streamlines"],
+  ["water", "Surge"],
+  ["forces", "Compass"],
 ] as const;
 
 type Tab = "studio" | "compare" | "history";
@@ -74,7 +62,7 @@ export default function Home() {
     fetchMaterials()
       .then(setCatalog)
       .catch(() => {
-        // Fallback options remain active if catalog fetch fails.
+        // Built-in fallback catalog remains available.
       });
   }, []);
 
@@ -131,62 +119,62 @@ export default function Home() {
 
   return (
     <main>
-      <header>
+      <header className="topbar">
         <div className="brand">
-          <Wind size={26} strokeWidth={2.4} />
-          <span>Galeform</span>
+          <span className="brand-mark">Galeform</span>
+          <span className="brand-sub">Wind &amp; Coastal Surge</span>
         </div>
-        <span className="subtitle">MDP Wind &amp; Surge</span>
 
         <nav className="tabs" aria-label="Workspace views">
           <button aria-pressed={tab === "studio"} onClick={() => setTab("studio")}>
-            <Box size={15} />
-            <span>3D Studio</span>
+            Viewport
           </button>
           <button aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
-            <GitCompareArrows size={15} />
-            <span>Compare</span>
+            Compare
           </button>
           <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
-            <History size={15} />
-            <span>History</span>
+            History
           </button>
         </nav>
 
-        <div className="ml-auto flex items-center gap-2.5">
-          <span role="status" className={"status " + (error ? "offline" : pending ? "busy" : "")}>
-            {error ? "Solver offline" : pending ? "Simulating" : "Solver connected"}
+        <div className="topbar-right">
+          <span
+            role="status"
+            className={"status-pill " + (error ? "offline" : pending ? "busy" : "")}
+          >
+            {error ? "SOLVER OFFLINE" : pending ? "SOLVING" : "READY"}
           </span>
           <button
-            className="outline-btn reset"
+            className="btn"
             aria-label="Reset simulation"
             title="Reset simulation"
             onClick={reset}
           >
-            <RotateCcw size={15} />
-            <span>Reset</span>
+            <RotateCcw size={13} />
+            <span className="reset-label">Reset</span>
           </button>
           <button
-            className="primary report-btn"
+            className="btn btn-primary report-btn"
             disabled={!result || pending}
             onClick={() => setReport(true)}
           >
-            <FileText size={16} />
-            <span>View report</span>
+            <FileText size={13} />
+            <span className="report-label">Report</span>
           </button>
         </div>
       </header>
 
       {tab === "studio" && (
-        <div className="workspace">
+        <div className="workbench">
           <HazardPanel value={hazard} onChange={setHazard} />
+
           <section
-            className={"middle " + (expanded ? "expanded" : "")}
+            className={"viewport-col " + (expanded ? "expanded" : "")}
             onKeyDown={(e) => {
               if (e.key === "Escape") setExpanded(false);
             }}
           >
-            <div className="viewport panel">
+            <div className="viewport">
               <div className="scene">
                 <SimulationCanvas
                   {...view}
@@ -197,121 +185,114 @@ export default function Home() {
                   resetId={resetId}
                 />
               </div>
-              <div className="view-top">
-                <div className="tools">
-                  {layers.map(([key, label, Icon]) => (
+
+              <div className="hud-top">
+                <div className="hud-group" role="group" aria-label="Viewport layers">
+                  {layers.map(([key, label]) => (
                     <button
                       key={key}
                       aria-pressed={view[key]}
                       onClick={() => setView({ ...view, [key]: !view[key] })}
                     >
-                      <Icon size={15} />
-                      <span>{label}</span>
+                      {label}
                     </button>
                   ))}
                 </div>
-                <button
-                  className="icon"
-                  aria-label={expanded ? "Exit full view" : "Expand view"}
-                  onClick={() => setExpanded(!expanded)}
-                >
-                  {expanded ? <Minimize /> : <Maximize />}
-                </button>
+                <div className="hud-group">
+                  <button
+                    className="hud-icon"
+                    aria-label={expanded ? "Exit full view" : "Expand view"}
+                    title={expanded ? "Exit full view" : "Expand view"}
+                    onClick={() => setExpanded(!expanded)}
+                  >
+                    {expanded ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+                  </button>
+                </div>
               </div>
+
               {error && (
-                <div className="error" role="alert">
-                  <AlertCircle size={17} />
-                  <span>{errorMessage || "Simulation unavailable. Check the API."}</span>
+                <div className="hud-alert" role="alert">
+                  <span>{errorMessage || "Simulation unavailable. Check API configuration."}</span>
                   <button onClick={retry}>Retry</button>
                 </div>
               )}
+
               {result?.wind.breached && (
-                <div className="breach-pill" role="status">
-                  Glazing breach detected — internal pressure elevated
+                <div className="hud-breach" role="status">
+                  GLAZING BREACH · INTERNAL PRESSURE +0.70
                 </div>
               )}
-              <div className="view-bottom">
+
+              <div className="hud-bottom">
                 {view.heat && result ? (
                   <div className="legend">
-                    <div className="flex justify-between items-center">
-                      <b>Surface pressure</b>
-                      <small>kPa</small>
+                    <div className="legend-head">
+                      <span>Net Surface Pressure</span>
+                      <span className="mono">kPa</span>
                     </div>
-                    <div className="spectrum" />
-                    <div className="flex justify-between">
-                      <span>
-                        Push<small>+{fmt(Math.max(0, ...pressures), 2)}</small>
-                      </span>
-                      <span>
-                        0<small>kPa</small>
-                      </span>
-                      <span>
-                        Suction<small>{fmt(Math.min(0, ...pressures), 2)}</small>
-                      </span>
+                    <div className="spectrum-rdbu" />
+                    <div className="legend-ticks">
+                      <span>+{fmt(Math.max(0, ...pressures), 2)} push</span>
+                      <span>0.00</span>
+                      <span>{fmt(Math.min(0, ...pressures), 2)} suction</span>
                     </div>
                   </div>
                 ) : (
                   <span />
                 )}
-                <div className="tools">
+                <div className="hud-group">
                   <button
-                    className="icon"
+                    className="hud-icon"
                     title="Reset camera"
                     aria-label="Reset camera"
                     onClick={() => resetCamera((v) => v + 1)}
                   >
-                    <Scan />
+                    <Scan size={14} />
                   </button>
                   <button
-                    className="icon"
-                    title={view.paused ? "Resume" : "Pause"}
+                    className="hud-icon"
+                    title={view.paused ? "Resume animation" : "Pause animation"}
                     aria-label={view.paused ? "Resume animation" : "Pause animation"}
                     onClick={() => setView({ ...view, paused: !view.paused })}
                   >
-                    {view.paused ? <Play /> : <Pause />}
+                    {view.paused ? <Play size={14} /> : <Pause size={14} />}
                   </button>
                 </div>
               </div>
             </div>
-            <div className="metrics panel" aria-busy={pending}>
-              <div>
-                <span>
-                  <ArrowUpFromLine />
-                  Roof uplift
-                </span>
-                <b>
-                  {loads ? fmt(loads.roof_uplift_kpa, 2) : "—"} <small>kPa</small>
-                </b>
+
+            <div className="telemetry" aria-busy={pending}>
+              <div className="telemetry-cell">
+                <div className="telemetry-label">Peak Roof Uplift</div>
+                <div className="telemetry-val">
+                  {loads ? fmt(loads.roof_uplift_kpa, 2) : "—"}
+                  <small>kPa</small>
+                </div>
               </div>
-              <div>
-                <span>
-                  <MoveHorizontal />
-                  Base shear
-                </span>
-                <b>
-                  {result ? fmt(result.surge.base_shear_kn) : "—"} <small>kN</small>
-                </b>
+              <div className="telemetry-cell">
+                <div className="telemetry-label">Surge Base Shear</div>
+                <div className="telemetry-val">
+                  {result ? fmt(result.surge.base_shear_kn, 0) : "—"}
+                  <small>kN</small>
+                </div>
               </div>
-              <div>
-                <span>
-                  <RotateCw />
-                  Overturning
-                </span>
-                <b>
-                  {loads ? fmt(loads.combined_moment_kn_m, 0) : "—"} <small>kN·m</small>
-                </b>
+              <div className="telemetry-cell">
+                <div className="telemetry-label">Combined Moment</div>
+                <div className="telemetry-val">
+                  {loads ? fmt(loads.combined_moment_kn_m, 0) : "—"}
+                  <small>kN·m</small>
+                </div>
               </div>
-              <div>
-                <span>
-                  <Waves />
-                  Peak depth
-                </span>
-                <b>
-                  {result ? fmt(result.surge.grid.max_depth_m, 2) : "—"} <small>m</small>
-                </b>
+              <div className="telemetry-cell">
+                <div className="telemetry-label">Peak Surge Depth</div>
+                <div className="telemetry-val">
+                  {result ? fmt(result.surge.grid.max_depth_m, 2) : "—"}
+                  <small>m</small>
+                </div>
               </div>
             </div>
           </section>
+
           <DesignPanel
             value={design}
             onChange={setDesign}
@@ -344,17 +325,14 @@ export default function Home() {
 
       {tab === "history" && <HistoryPanel currentInput={input} onLoad={loadSaved} />}
 
-      <footer>
+      <footer className="statusbar">
         <span>
           {upload
-            ? `Custom ${upload.format.toUpperCase()}: ${upload.name}`
-            : `${fmt(design.width, 0)} m wide × ${fmt(design.depth, 0)} m deep × ${fmt(design.height, 0)} m high`}
+            ? `MESH ${upload.format.toUpperCase()} · ${upload.name}`
+            : `ENVELOPE ${fmt(design.width, 0)}×${fmt(design.depth, 0)}×${fmt(design.height, 0)} m · θ=${hazard.angle}°`}
         </span>
-        <span>
-          <MousePointer2 size={13} />
-          Drag to orbit · Scroll to zoom · Right-drag to pan
-        </span>
-        <span>MDP screening model · {hazard.standard.toUpperCase()}</span>
+        <span>LMB Orbit · Scroll Zoom · RMB Pan</span>
+        <span>{hazard.standard.toUpperCase()} · Preliminary Screening</span>
       </footer>
 
       {report && result && (

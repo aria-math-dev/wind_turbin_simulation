@@ -26,7 +26,7 @@ export default function Slider({
   const pct = max > min ? ((value - min) / (max - min)) * 100 : 0;
   return (
     <div className="control">
-      <div className="flex justify-between items-center gap-2">
+      <div className="control-row">
         <label htmlFor={id}>{label}</label>
         <output htmlFor={id}>{display}</output>
       </div>

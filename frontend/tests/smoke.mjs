@@ -31,29 +31,25 @@ try {
     return r.json();
   };
 
-  // Initial load & WebGL scene
   const first = await simulate(() => page.goto("http://localhost:3000"));
   await page.locator("canvas[data-engine]").waitFor({ timeout: 20000 });
   await page.waitForTimeout(1500);
 
-  // Layer toggles including Forces overlay
   await btn("Pressure").click();
   await btn("Pressure").click();
-  await btn("Forces").click();
-  await btn("Forces").click();
+  await btn("Compass").click();
+  await btn("Compass").click();
   await btn("Expand view").click();
   await btn("Exit full view").click();
 
-  // Adjustable dimensions + shaping -> real backend delta
   const resized = await simulate(() => page.getByRole("slider", { name: "Width (Y)" }).press("End"));
   assert.ok(resized.wind.base_shear_kn > first.wind.base_shear_kn);
 
-  const angled = await simulate(() => page.getByRole("slider", { name: "Wind angle" }).press("ArrowRight"));
+  const angled = await simulate(() => page.getByRole("slider", { name: "Wind azimuth" }).press("ArrowRight"));
   assert.ok(angled.wind.angle_deg > 0);
 
-  // Super Cyclone + Report Drawer exports (JSON, MD, CSV, HTML)
-  await simulate(() => btn(/Super Cyclone/).click());
-  await btn("View report").click();
+  await simulate(() => btn(/Cat 5 Cyclone/).click());
+  await btn("Report").click();
   for (const type of ["JSON", "MD", "CSV", "HTML"]) {
     const waiting = page.waitForEvent("download");
     await btn(type).click();
@@ -73,25 +69,22 @@ try {
   }
   await btn("Close report").click();
 
-  // Compare dashboard + 360 polar sweep
   await btn("Compare").click();
-  await page.getByText(/Recommended:/).waitFor({ timeout: 20000 });
+  await page.getByText(/Top Ranked:/).waitFor({ timeout: 20000 });
   await page.locator(".polar-svg").waitFor({ timeout: 20000 });
 
-  // History panel save + reload
   await btn("History").click();
-  await btn("Save current run").click();
+  await btn("Save current case").click();
   await page.getByRole("button", { name: "Load" }).first().waitFor({ timeout: 20000 });
   await page.getByRole("button", { name: "Load" }).first().click();
   await settled();
 
-  // Mobile responsive overflow check
   await page.setViewportSize({ width: 390, height: 844 });
   await page.waitForTimeout(800);
-  await simulate(() => btn(/Coastal Surge/).click());
+  await simulate(() => btn(/Surge Event/).click());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
   assert.deepEqual(errors, []);
-  console.log("MDP Frontend + Backend E2E smoke tests passed");
+  console.log("Light CAD UI + Backend E2E smoke tests passed");
 } finally {
   await browser.close();
 }
