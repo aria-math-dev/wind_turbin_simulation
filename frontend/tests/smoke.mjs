@@ -128,6 +128,10 @@ try {
   await page.waitForTimeout(800);
   await simulate(() => btn(/Surge Event/).click());
   assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+  const viewport = await page.locator(".viewport").boundingBox();
+  const metrics = await page.locator(".telemetry").boundingBox();
+  assert.ok(viewport && metrics && viewport.y + viewport.height <= metrics.y + 1,
+    "The 3D viewport must not cover mobile load readings");
   assert.deepEqual(errors, []);
   console.log("Light CAD UI + Backend E2E smoke tests passed");
 } finally {
