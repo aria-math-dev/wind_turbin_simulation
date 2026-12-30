@@ -22,7 +22,16 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: 22
-      - run: npm install --no-audit --no-fund
+      - run: npm ci --no-audit --no-fund
+      - run: npm run build
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.11'
       - run: |
-          npm ls --depth=0
-          gzip -c package-lock.json | base64 -w 2000 | sed 's/^/LOCK:/'
+          python -m pip install -r ../backend/requirements.txt
+          npx playwright install chromium --only-shell
+          cd ..
+          python -m uvicorn backend.main:app --port 8000 &
+          cd frontend
+          npm start &
+          npm test
