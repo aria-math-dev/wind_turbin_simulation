@@ -107,7 +107,7 @@ export default function HazardPanel({
             Surge follows wind
           </label>
           {value.surgeAngle !== null && (
-            <Slider label="Surge angle" max={360} step={5} value={value.surgeAngle}
+            <Slider label="Surge angle" max={360} step={1} value={value.surgeAngle}
               format={(v) => v + "°"} change={(surgeAngle) => set({ surgeAngle })} />
           )}
           <Slider

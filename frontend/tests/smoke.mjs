@@ -59,6 +59,7 @@ try {
   const scale = page.locator(".legend");
   assert.match(await scale.innerText(), /≥ \+5/);
   await simulate(() => page.getByRole("checkbox", { name: "Surge follows wind" }).uncheck());
+  assert.equal(Number(await page.getByRole("slider", { name: "Surge angle" }).inputValue()), angled.wind.angle_deg);
   const split = await simulate(() => page.getByRole("slider", { name: "Surge angle" }).press("Home"));
   assert.equal(split.surge.angle_deg, 0);
   assert.equal(split.wind.angle_deg, angled.wind.angle_deg);
