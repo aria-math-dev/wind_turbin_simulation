@@ -17,7 +17,7 @@ try {
   page.on("pageerror",e=>errors.push(e.message));
   page.on("console",m=>{ if(m.type()==="error") console.log("Client error",m.text().slice(0,600)); });
   const btn = name => page.getByRole("button",{name});
-  const settled = () => page.getByText("Solver connected").waitFor({timeout:20000});
+  const settled = () => page.locator("button.primary:enabled").waitFor({timeout:20000});
   const simulate = async action => {
     const response = page.waitForResponse(r=>r.url().endsWith("/api/simulate"));
     await action();
