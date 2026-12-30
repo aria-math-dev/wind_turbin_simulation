@@ -25,6 +25,7 @@ export default function Home() {
   const input = requestFor(design, hazard, Number(capacity) >= 1 ? Number(capacity) : null);
   const { result, pending, error, retry } = useSimulation(input);
   const loads = result && metrics(input,result);
+  const pressures = result?.wind.surfaces.map(s => s.pressure_kpa) ?? [];
   function reset() {
     setDesign(initialDesign); setHazard(initialHazard); setCapacity("");
     setView(defaults); resetCamera(id => id + 1);
@@ -64,7 +65,11 @@ export default function Home() {
             {view.heat && result ? <div className="legend">
               <div className="flex justify-between items-center"><b>Surface pressure</b><small>kPa</small></div>
               <div className="spectrum"/>
-              <div className="flex justify-between"><span>Compression</span><span>Safe</span><span>Suction</span></div>
+              <div className="flex justify-between">
+                <span>Compression<small>+{fmt(Math.max(0, ...pressures), 2)}</small></span>
+                <span>Safe<small>0</small></span>
+                <span>Suction<small>{fmt(Math.min(0, ...pressures), 2)}</small></span>
+              </div>
             </div> : <span/>}
             <div className="tools">
               <button className="icon" title="Reset camera" aria-label="Reset camera" onClick={() => resetCamera(v => v+1)}><Scan/></button>

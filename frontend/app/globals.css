@@ -38,7 +38,7 @@ h3{font-size:11px;color:var(--muted);font-weight:620;letter-spacing:.095em;text-
 hr{border:0;border-top:1px solid var(--line);margin:clamp(18px,2.6vh,32px) 0}
 .controls{display:grid;gap:clamp(16px,2.5vh,32px)}
 .control label,.capacity{font-size:13px;font-weight:480;color:#d4dfeb}
-output{font-size:13px;color:var(--accent);font-weight:560;font-variant-numeric:tabular-nums;text-transform:capitalize}
+output{font-size:13px;color:var(--accent);font-weight:560;font-variant-numeric:tabular-nums}
 input[type=range]{display:block;appearance:none;width:100%;height:20px;margin:8px 0 0;cursor:pointer;
   background:linear-gradient(to right,var(--accent) var(--fill),#34455a var(--fill)) center/100% 4px no-repeat}
 input[type=range]::-webkit-slider-thumb{appearance:none;width:14px;height:14px;border-radius:50%;background:#66e9ca;border:2px solid #b4fbea;box-shadow:0 1px 4px #0008}
@@ -76,9 +76,9 @@ input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;bac
 .tools .icon{border:0;background:transparent}
 .tools .icon:hover{background:#25374c}
 .view-top>.icon{width:40px;height:40px;border-radius:9px}
-.legend{width:211px;padding:11px 13px;color:#c9d5e1;font-size:10px}
+.legend{width:226px;padding:11px 13px;color:#c9d5e1;font-size:10px}
 .legend b{font-size:11px;font-weight:550}
-.legend small{color:#a5b9cd;font-size:10px}
+.legend small{color:#a5b9cd;font-size:10px}.legend span{display:grid;gap:2px}.legend span:nth-child(2){text-align:center}.legend span:last-child{text-align:right}
 .spectrum{height:5px;border-radius:4px;background:linear-gradient(90deg,#167aff,#35e6a1 49%,#ffc357 77%,#ff364c);margin:9px 0 6px}
 .error{position:absolute;top:77px;left:18px;right:18px;color:#ffd5b0;display:flex;align-items:center;gap:8px;padding:12px;font-size:13px}
 .error button{margin-left:auto;text-decoration:underline}
@@ -119,7 +119,7 @@ dialog::backdrop{background:#030913a8;backdrop-filter:blur(4px)}
  .middle:not(.expanded){grid-template-rows:clamp(390px,54dvh,510px) auto}
  .tools button{font-size:11px;padding:0 7px;gap:4px}
  .view-top,.view-bottom{left:10px;right:10px}.view-top{top:10px}.view-bottom{bottom:10px}
- .legend{width:180px;padding:9px}.metrics{padding:13px 0}.metrics span{font-size:11px;gap:4px}
+ .legend{width:188px;padding:9px}.metrics{padding:13px 0}.metrics span{font-size:11px;gap:4px}
  .metrics b{font-size:16px}.metrics small{font-size:10px}.metrics div{padding:0 9px}
  .metrics svg{display:none}.score-body{justify-content:flex-start}
  .design,.hazards{display:contents}.score{grid-row:2}.score h2{min-height:40px}

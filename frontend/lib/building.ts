@@ -24,7 +24,8 @@ export function buildingGeometry(b: Design, surfaces: Surface[]) {
   }
   const hull = new ConvexGeometry(points);
   const p = Object.fromEntries(surfaces.map(row => [row.zone, row.pressure_kpa]));
-  const max = Math.max(0.55, ...surfaces.map(row => Math.abs(row.pressure_kpa)));
+  const compression = Math.max(0.55, ...surfaces.map(row => row.pressure_kpa));
+  const suction = Math.max(0.55, ...surfaces.map(row => -row.pressure_kpa));
   const strip = Math.max(0.1 * width, c);
   const color = new T.Color();
 
@@ -47,8 +48,8 @@ export function buildingGeometry(b: Design, surfaces: Surface[]) {
       pressure = mix(field ?? 0, p.wall_corner ?? field ?? 0, corner);
     }
     if (!surfaces.length || n.y < -0.5) return color.set("#657c93");
-    const k = pressure / max;
-    if (k >= 0) return color.copy(green).lerp(blue, smooth(k, 0.02, 0.4));
+    const k = pressure / (pressure < 0 ? suction : compression);
+    if (k >= 0) return color.copy(green).lerp(blue, smooth(k, 0.02, 0.98));
     return k > -0.63 ? color.copy(green).lerp(amber, smooth(-k, 0.32, 0.63))
                      : color.copy(amber).lerp(red, smooth(-k, 0.63, 0.88));
   }

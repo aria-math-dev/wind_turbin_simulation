@@ -10,7 +10,10 @@ function sampler(rows: Vector[]) {
   const index = (x: number, y: number, z: number) => (x*64 + y)*64 + z;
   const nodes = new Map<number, Vector>();
   const cell = (v: number, i: number) => (v-origin[i])/step[i];
-  for (const r of rows) nodes.set(index(...([0,1,2].map(i => Math.round(cell(r[i],i))) as [number,number,number])),r);
+  for (const r of rows) {
+    const [x,y,z] = [0,1,2].map(i => Math.round(cell(r[i],i)));
+    nodes.set(index(x,y,z), r);
+  }
   return (point: T.Vector3) => {
     const coords = [point.x, -point.z, point.y].map((v,i) =>
       T.MathUtils.clamp(cell(v,i), 0, axes[i].length-1.00001));

@@ -29,11 +29,10 @@ try {
   const first = await simulate(()=>page.goto("http://localhost:3000"));
   await page.locator("canvas[data-engine]").waitFor({timeout:20000});
   await page.waitForTimeout(2200);
-  async function shot(id){
-    const data=await page.screenshot({type:"jpeg",quality:66});
-    for(const line of data.toString("base64").match(/.{1,2000}/g)) console.log("SHOT"+id+":"+line);
-  }
-  await shot(1);
+  await btn("Pressure").click();
+  await btn("Pressure").click();
+  await btn("Expand view").click();
+  await btn("Exit full view").click();
   const edited = await simulate(()=>page.getByRole("slider",{name:"Corner chamfer"}).press("End"));
   assert.notEqual(edited.risk.resilience_score,first.risk.resilience_score);
   console.log("Score",first.risk.resilience_score,"to",edited.risk.resilience_score);
@@ -59,7 +58,14 @@ try {
   await simulate(()=>btn("Reset simulation").click());
   await page.setViewportSize({width:390,height:844});
   await page.waitForTimeout(900);
-  await shot(2);
+  await simulate(()=>page.getByRole("slider",{name:"Stilt height"}).press("End"));
+  await simulate(()=>page.getByRole("slider",{name:"Taper ratio"}).press("End"));
+  await simulate(()=>page.getByRole("slider",{name:"Roof pitch"}).press("End"));
+  await simulate(()=>page.getByRole("slider",{name:"Terrain"}).press("End"));
+  await simulate(()=>page.getByRole("slider",{name:"Surge height"}).press("End"));
+  await simulate(()=>page.getByRole("slider",{name:"Wind speed"}).press("Home"));
+  await simulate(()=>page.getByRole("spinbutton",{name:/Base shear capacity/}).fill("500"));
+  await page.getByText("Assessed loads").waitFor();
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   assert.deepEqual(errors,[]);
   console.log("Production UI + API smoke tests passed");

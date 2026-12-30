@@ -49,7 +49,8 @@ export default function DesignPanel({ value, onChange, result, capacity, setCapa
           <span><input type="number" min="1" step="any" placeholder="Optional" value={capacity}
             onChange={e => setCapacity(e.target.value)}/> kN</span>
         </label>
-        <p className="hint">{capacity && Number(capacity) < 1 ? "Enter at least 1 kN." : "Add capacity to assess surge risk."}</p>
+        <p className="hint">{!capacity ? "Add capacity to assess surge risk." : Number(capacity) < 1 ?
+          "Enter at least 1 kN." : "Surge load included in the score."}</p>
       </div>
     </section>
   </div>;

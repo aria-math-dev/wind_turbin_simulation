@@ -7,13 +7,37 @@ import * as T from "three";
 import type { OrbitControls as Controls } from "three-stdlib";
 import { buildingGeometry } from "@/lib/building";
 import { streamlines } from "@/lib/flow";
-import type { Design, Hazard, Result, Surface, Vector } from "@/lib/model";
+import { dimensions, type Design, type Hazard, type Result, type Surface, type Vector } from "@/lib/model";
 
 const empty: Surface[] = [];
 type Props = {
   design: Design; hazard: Hazard; result?: Result; paused: boolean; heat: boolean;
   wind: boolean; water: boolean; resetId: number;
 };
+
+function Facade({ design }: {design: Design}) {
+  const lines = useMemo(() => {
+    const { width, depth, height } = dimensions;
+    const coords: number[] = [];
+    const point = (side: number, t: number, u: number) => {
+      const scale = 1-t*design.taper_ratio;
+      const x = depth / 2, z = width / 2, c = design.corner_chamfer;
+      const sign = side < 2 ? 1 : -1;
+      const a = side % 2 ? u*(x-c) : sign*(x+0.015);
+      const d = side % 2 ? sign*(z+0.015) : u*(z-c);
+      return [a*scale, design.stilt_height + height*t, d*scale];
+    };
+    for (let side=0; side<4; side++) {
+      for (let j=0; j<=4; j++) coords.push(...point(side,j/4,-1),...point(side,j/4,1));
+      for (let i=-3; i<=3; i++) coords.push(...point(side,0,i/4),...point(side,1,i/4));
+    }
+    return new Float32Array(coords);
+  }, [design]);
+  return <lineSegments>
+    <bufferGeometry><bufferAttribute attach="attributes-position" args={[lines,3]}/></bufferGeometry>
+    <lineBasicMaterial color="#0b2444" transparent opacity={0.28}/>
+  </lineSegments>;
+}
 
 function Building({ design, result, heat }: Props) {
   const surfaces = result?.wind.surfaces ?? empty;
@@ -25,6 +49,7 @@ function Building({ design, result, heat }: Props) {
         roughness={0.75} side={T.DoubleSide} />
       <Edges key={shape.uuid} threshold={12} color="#cdeeff" transparent opacity={0.44}/>
     </mesh>
+    <Facade design={design}/>
     {design.stilt_height > 0 && [-4,4].flatMap(x => [-5,5].map(z =>
       <mesh key={x + "/" + z} position={[x,design.stilt_height/2,z]}>
         <boxGeometry args={[0.5,design.stilt_height,0.5]}/>
@@ -75,8 +100,9 @@ function Water({ depth, paused }: {depth: number; paused: boolean}) {
       fragmentShader={`
         varying vec2 p; uniform float time;
         void main(){
-          float v=sin(p.y*3.+p.x*.8+time)+sin(p.x*2.3-time*1.6+sin(p.y*.7));
-          float crest=pow(max(v*.5,0.),5.);
+          float v=sin(p.x*2.1+sin(p.y*.8)-time)+.6*sin(p.x*4.3+p.y*1.3+time);
+          float ripple=sin(p.y*1.42+p.x*6.1+v-time*2.)*.45;
+          float crest=pow(max((v+ripple)/2.05,0.),3.);
           float fade=1.-smoothstep(12.,49.,length(p));
           gl_FragColor=vec4(vec3(.035,.35,.57)+vec3(.15,.39,.42)*crest,(.47+.19*crest)*fade);
         }`}/>
