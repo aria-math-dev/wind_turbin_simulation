@@ -1,12 +1,17 @@
-# Galeform
+# Galeform · MDP Wind & Coastal Surge 3D Interface
 
-Next.js App Router interface for the repository's FastAPI wind and storm-surge model.
-It uses TypeScript, Tailwind CSS, React Three Fiber, Drei and Three.js.
+Next.js App Router frontend connected to Neon's FastAPI v2.0.0 backend (`backend/main.py`).
+Uses TypeScript, Tailwind CSS v4, React Three Fiber, Drei, and Three.js.
 
 ## Run locally
 
-Start the [Python 3.11 API](../backend/README.md) on port 8000. From another terminal
-at the repository root, use Node.js 22 and npm.
+Start the backend API on port `8000` (from repo root):
+
+```sh
+.venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
+```
+
+Then start the frontend:
 
 ```sh
 cd frontend
@@ -14,33 +19,18 @@ npm ci
 npm run dev
 ```
 
-Open http://localhost:3000. Next.js rewrites `/api/simulate` to the API at
-`http://127.0.0.1:8000/simulate`. To point at another server, set
-`SIMULATION_API_URL` to its base URL before starting development or building.
+Open `http://localhost:3000`. Next.js proxies `/api/simulate`, `/api/health`, and `/api/v1/:path*` to `SIMULATION_API_URL` (default `http://127.0.0.1:8000`).
 
-For production, run `npm run build`, then `npm start`. The browser smoke test
-needs both servers. With them running, use `npx playwright install chromium --only-shell`
-and `npm test` in this directory.
+## Features
 
-## Model and controls
+- **Real 360° 3D Simulation (`SimulationCanvas.tsx`, `lib/building.ts`, `lib/flow.ts`):** Sends `wind.angle_deg` and `wind.standard` (`is875` / `asce7`) directly to the backend. The building remains fixed in world coordinates while streamlines, IDW pressure heatmaps, force vector arrows, and shallow-water surge run-up rotate cleanly around it.
+- **API-Driven Surface Pressure Heatmaps:** Paints parametric buildings (`flat`, `flat_parapet`, `gable`, `hip`) and uploaded STL/OBJ meshes using Neon's real `wind.surfaces` sample points (`point_m`, `pressure_kpa`).
+- **2D Shallow-Water Surge Surface:** Renders `surge.grid` (`x_m`, `y_m`, `depth_m[i][j]`) as a displaced 3D water mesh with normalized run-up depth coloring, plus breaking-wave and debris toggles.
+- **STL / OBJ Uploads:** Drag-and-drop or file picker (`.stl` / `.obj`, closed Z-up solid in metres, max 1.4 MB) previewed client-side and analyzed via the backend mesh pipeline.
+- **Adjustable Dimensions & Shaping:** Interactive sliders for width, depth, height, corner chamfer, taper ratio, roof type/pitch, stilt height/shape/count, dead load (for overturning FoS), and live Material DB dropdowns (`GET /api/v1/materials`).
+- **Comparison Dashboard & 360° Polar Wind Sweep (`CompareDashboard.tsx`):** Calls `POST /api/v1/compare` and `POST /api/v1/wind/sweep` to rank archetypes, show percent load deltas and estimated envelope costs, and inspect critical wind azimuths on an interactive polar chart.
+- **Simulation History (`HistoryPanel.tsx`):** Save, filter, reload, and delete runs in the backend SQLite store (`/api/v1/simulations`).
+- **Engineering Reports (`ReportDrawer.tsx`):** Exports JSON, Markdown, and CSV directly via `POST /api/v1/reports` plus self-contained HTML reports.
+- **Responsive Layout:** Adapts from `390×844` mobile to desktop and widescreen with zero horizontal overflow.
 
-- Storm presets are editable scenarios. The initial storm uses 110 km/h and 1 m
-  of incident water. The super cyclone uses 280 km/h and 3 m. Coastal surge uses
-  85 km/h and 4 m. All three use coastal terrain.
-- The envelope measures 20 m across, 16 m along the flow and 12 m to the eaves
-  above the floor. It uses tempered curtain-wall glass and standing-seam roofing
-  with cyclone clips. The four design sliders use the API's SI units and taper fraction.
-- Speed converts to m/s. The backend accepts fixed +X flow. Wind angle turns the
-  model and streamlines together against the world grid. It cannot change loads.
-- Streamlines follow the downsampled velocity grid. The translucent plane marks
-  incident depth. Peak depth is the maximum simulated water level. Heatmap colours
-  interpolate local zone peaks for visual comparison. The API supplies the score,
-  weak zones and any warnings. Leave capacity blank for wind-only scoring under surge.
-- Peak roof uplift is the largest negative net roof pressure expressed as a positive
-  magnitude. The estimated surge overturning moment at grade adds the wall's
-  hydrostatic force at one-third wetted wall height above the floor and the drag
-  force at the projected-area-weighted centroid of submerged supports and wall.
-  This uses the configured equal square-column and wall drag coefficients and
-  slider depths below the full wall height. It excludes wind moments, waves and debris.
-- JSON exports include the exact request, solver response and derived metrics.
-  HTML reports are self-contained. Use the results for preliminary comparisons only.
+*Backend engineering calculations (`backend/`, `config/`) are untouched on this branch.*

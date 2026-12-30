@@ -3,7 +3,11 @@ import type { NextConfig } from "next";
 const backend = (process.env.SIMULATION_API_URL || "http://127.0.0.1:8000").replace(/\/$/, "");
 const config: NextConfig = {
   async rewrites() {
-    return [{ source: "/api/simulate", destination: backend + "/simulate" }];
+    return [
+      { source: "/api/health", destination: backend + "/health" },
+      { source: "/api/simulate", destination: backend + "/simulate" },
+      { source: "/api/v1/:path*", destination: backend + "/api/v1/:path*" },
+    ];
   },
 };
 export default config;
