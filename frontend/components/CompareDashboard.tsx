@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { RefreshCw } from "lucide-react";
+import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { compareCandidates, runWindSweep, type CandidateInput } from "@/lib/api";
 import {
   clampChamfer,
@@ -21,6 +21,9 @@ type Props = {
   materials: MaterialsSelection;
   capacity: number | null;
   input: RequestBody;
+  pinned: CandidateInput[];
+  onPinCurrent: (name: string) => void;
+  onRemovePinned: (name: string) => void;
   onSelectAngle?: (angle: number) => void;
 };
 
@@ -105,6 +108,9 @@ export default function CompareDashboard({
   materials,
   capacity,
   input,
+  pinned,
+  onPinCurrent,
+  onRemovePinned,
   onSelectAngle,
 }: Props) {
   const [comparison, setComparison] = useState<CompareResult | null>(null);
@@ -112,10 +118,12 @@ export default function CompareDashboard({
   const [sweepMetric, setSweepMetric] = useState<
     "base_shear_kn" | "overturning_moment_kn_m" | "peak_suction_kpa"
   >("overturning_moment_kn_m");
+  const [includeRefs, setIncludeRefs] = useState(true);
+  const [pinName, setPinName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
-  async function runComparison() {
+  async function runComparison(customPinned = pinned, withRefs = includeRefs) {
     setLoading(true);
     setError("");
     try {
@@ -136,8 +144,7 @@ export default function CompareDashboard({
         Math.min(design.width, design.depth) * 0.12,
         Math.min(design.width, design.depth) / 2 - 0.1,
       );
-      const candidates: CandidateInput[] = [
-        { name: "Current Configuration", building: baseB, materials },
+      const refs: CandidateInput[] = [
         {
           name: "Unmitigated Reference",
           building: {
@@ -179,6 +186,21 @@ export default function CompareDashboard({
           },
         },
       ];
+
+      const current: CandidateInput = { name: "Current Configuration", building: baseB, materials };
+      const pool: CandidateInput[] = [
+        current,
+        ...customPinned,
+        ...(withRefs || customPinned.length === 0 ? refs : []),
+      ];
+      // Deduplicate by name and cap at backend limit of 10
+      const seen = new Set<string>();
+      const candidates = pool.filter((c) => {
+        if (seen.has(c.name)) return false;
+        seen.add(c.name);
+        return true;
+      }).slice(0, 10);
+
       const [compRes, sweepRes] = await Promise.all([
         compareCandidates(candidates, hazard, capacity, true),
         runWindSweep(input, 30),
@@ -193,9 +215,9 @@ export default function CompareDashboard({
   }
 
   useEffect(() => {
-    void runComparison();
+    void runComparison(pinned, includeRefs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [pinned, includeRefs]);
 
   const maxMoment = comparison
     ? Math.max(1, ...comparison.rankings.map((r) => r.combined_overturning_moment_kn_m))
@@ -203,6 +225,7 @@ export default function CompareDashboard({
   const maxShear = comparison
     ? Math.max(1, ...comparison.rankings.map((r) => r.combined_base_shear_kn))
     : 1;
+  const pinnedNames = new Set(pinned.map((p) => p.name));
 
   return (
     <section className="page-shell">
@@ -214,10 +237,39 @@ export default function CompareDashboard({
             {hazard.standard.toUpperCase()}
           </p>
         </div>
-        <button className="btn btn-primary" disabled={loading} onClick={() => void runComparison()}>
-          <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
-          {loading ? "Evaluating…" : "Recompute"}
-        </button>
+        <div className="flex items-center gap-2 flex-wrap">
+          <input
+            type="text"
+            className="cad-input"
+            placeholder="Pin current design as…"
+            value={pinName}
+            onChange={(e) => setPinName(e.target.value)}
+          />
+          <button
+            className="btn"
+            disabled={pinned.length >= 6}
+            onClick={() => {
+              const label = pinName.trim() || `Variant ${pinned.length + 1}`;
+              onPinCurrent(label);
+              setPinName("");
+            }}
+          >
+            <Plus size={13} /> Pin Variant
+          </button>
+          <label className="check-row ml-1">
+            <input
+              type="checkbox"
+              checked={includeRefs}
+              disabled={pinned.length === 0}
+              onChange={(e) => setIncludeRefs(e.currentTarget.checked)}
+            />
+            <span>Include reference baselines</span>
+          </label>
+          <button className="btn btn-primary" disabled={loading} onClick={() => void runComparison()}>
+            <RefreshCw size={13} className={loading ? "animate-spin" : ""} />
+            {loading ? "Evaluating…" : "Recompute"}
+          </button>
+        </div>
       </div>
 
       {error && (
@@ -229,7 +281,9 @@ export default function CompareDashboard({
       <div className="compare-grid">
         <div className="card">
           <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
-            <h2 className="card-title">Envelope Variant Ranking</h2>
+            <h2 className="card-title">
+              Envelope Variant Ranking ({pinned.length} pinned)
+            </h2>
             {comparison && <span className="badge-ok">Top Ranked: {comparison.recommended}</span>}
           </div>
 
@@ -245,6 +299,7 @@ export default function CompareDashboard({
                     <th>Suction (kPa)</th>
                     <th>Shear (kN)</th>
                     <th>Moment (kN·m)</th>
+                    <th />
                   </tr>
                 </thead>
                 <tbody>
@@ -254,6 +309,7 @@ export default function CompareDashboard({
                       <td>
                         <strong>{r.name}</strong>
                         <div className="hint">
+                          {pinnedNames.has(r.name) ? "Pinned · " : ""}
                           {r.breached ? "Glazing breach" : "Intact"} · {r.critical_zone_count} exceedances
                         </div>
                       </td>
@@ -290,6 +346,18 @@ export default function CompareDashboard({
                             />
                           </div>
                         </div>
+                      </td>
+                      <td>
+                        {pinnedNames.has(r.name) && (
+                          <button
+                            className="btn-icon"
+                            aria-label={`Remove ${r.name}`}
+                            title="Remove pinned variant"
+                            onClick={() => onRemovePinned(r.name)}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        )}
                       </td>
                     </tr>
                   ))}

@@ -16,8 +16,9 @@ import DesignPanel from "@/components/DesignPanel";
 import ReportDrawer from "@/components/ReportDrawer";
 import CompareDashboard from "@/components/CompareDashboard";
 import HistoryPanel from "@/components/HistoryPanel";
-import { fetchMaterials } from "@/lib/api";
+import { fetchMaterials, type CandidateInput } from "@/lib/api";
 import {
+  clampChamfer,
   fmt,
   initialDesign,
   initialHazard,
@@ -54,6 +55,7 @@ export default function Home() {
   const [upload, setUpload] = useState<MeshUpload | null>(null);
   const [capacity, setCapacity] = useState("");
   const [report, setReport] = useState(false);
+  const [pinned, setPinned] = useState<CandidateInput[]>([]);
   const [view, setView] = useState(defaults);
   const [expanded, setExpanded] = useState(false);
   const [resetId, resetCamera] = useState(0);
@@ -81,6 +83,31 @@ export default function Home() {
     setView(defaults);
     resetCamera((id) => id + 1);
     if (error) retry();
+  }
+
+  function pinCurrent(name: string) {
+    const candidate: CandidateInput = {
+      name,
+      building: {
+        width: design.width,
+        depth: design.depth,
+        height: design.height,
+        corner_chamfer: clampChamfer(design),
+        taper_ratio: design.taper_ratio,
+        roof_pitch: design.roof_type === "flat" || design.roof_type === "flat_parapet" ? 0 : design.roof_pitch,
+        roof_type: design.roof_type,
+        stilt_height: design.stilt_height,
+        stilt_shape: design.stilt_shape,
+        stilt_count: design.stilt_count,
+        dead_load_kpa: design.dead_load_kpa,
+      },
+      materials: { ...materials },
+    };
+    setPinned((prev) => [...prev.filter((item) => item.name !== name), candidate].slice(-6));
+  }
+
+  function removePinned(name: string) {
+    setPinned((prev) => prev.filter((item) => item.name !== name));
   }
 
   function loadSaved(rec: SavedSimulationRecord) {
@@ -130,7 +157,7 @@ export default function Home() {
             Viewport
           </button>
           <button aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
-            Compare
+            Compare{pinned.length ? ` (${pinned.length})` : ""}
           </button>
           <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
             History
@@ -144,6 +171,15 @@ export default function Home() {
           >
             {error ? "SOLVER OFFLINE" : pending ? "SOLVING" : "READY"}
           </span>
+          <button
+            className="btn"
+            aria-label="Pin current design to comparison"
+            title="Pin current design to Compare tab"
+            disabled={!!upload || pinned.length >= 6}
+            onClick={() => pinCurrent(`Variant ${pinned.length + 1}`)}
+          >
+            <span className="reset-label">Pin</span>
+          </button>
           <button
             className="btn"
             aria-label="Reset simulation"
@@ -316,6 +352,9 @@ export default function Home() {
           materials={materials}
           capacity={capVal}
           input={input}
+          pinned={pinned}
+          onPinCurrent={pinCurrent}
+          onRemovePinned={removePinned}
           onSelectAngle={(angle) => {
             setHazard({ ...hazard, angle });
             setTab("studio");
