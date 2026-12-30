@@ -1,13 +1,5 @@
-"""Public demonstration API: stateless simulations only."""
-from fastapi import FastAPI
-from .main import Simulation, _run_simulation
+"""Compatibility ASGI entrypoint re-exporting the full FastAPI application (including /api/v1/*)."""
 
-app = FastAPI(title="Galeform demonstration API", docs_url=None, redoc_url=None, openapi_url=None)
+from .main import app
 
-@app.get("/health")
-def health():
-    return {"status": "ok"}
-
-@app.post("/simulate")
-def simulate(request: Simulation):
-    return _run_simulation(request, persist=False)
+__all__ = ["app"]
