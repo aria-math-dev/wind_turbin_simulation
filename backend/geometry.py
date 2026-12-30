@@ -19,7 +19,11 @@ class Building(Inputs):
     corner_chamfer: float = Field(0, ge=0)
     taper_ratio: float = Field(0, ge=0, le=0.45)
     roof_pitch: float = Field(0, ge=0, le=60)
+    roof_type: Literal["flat", "flat_parapet", "gable", "hip"] = "gable"
     stilt_height: float = Field(0, ge=0, le=30)
+    stilt_shape: Literal["square", "circular"] = "square"
+    stilt_count: int = Field(4, ge=2, le=64)
+    dead_load_kpa: float | None = Field(None, gt=0, le=100)
 
     @model_validator(mode="after")
     def check_chamfer(self):
@@ -37,16 +41,51 @@ class Upload(Inputs):
     data_base64: str = Field(min_length=1, max_length=2_000_000)
 
 
+def rotate_mesh_z(mesh: trimesh.Trimesh, angle_deg: float) -> trimesh.Trimesh:
+    """Return a copy of mesh rotated around the vertical Z axis by angle_deg."""
+    rad = np.radians(angle_deg)
+    if abs(rad) < 1e-12:
+        return mesh.copy()
+    rot = np.eye(4)
+    c, s = float(np.cos(rad)), float(np.sin(rad))
+    rot[0, 0], rot[0, 1] = c, -s
+    rot[1, 0], rot[1, 1] = s, c
+    rotated = mesh.copy()
+    rotated.apply_transform(rot)
+    return rotated
+
+
+def _stilt_positions(b: Building) -> list[tuple[float, float]]:
+    """Distribute stilt_count columns symmetrically across the building footprint."""
+    hx, hy = b.depth * 0.25, b.width * 0.25
+    if b.stilt_count == 4:
+        return [(i * hx, j * hy) for i in (-1, 1) for j in (-1, 1)]
+    nx = max(2, int(round(np.sqrt(b.stilt_count * b.depth / b.width))))
+    ny = max(2, int(np.ceil(b.stilt_count / nx)))
+    xs = np.linspace(-b.depth * 0.35, b.depth * 0.35, nx)
+    ys = np.linspace(-b.width * 0.35, b.width * 0.35, ny)
+    coords = [(float(px), float(py)) for px in xs for py in ys]
+    return coords[: b.stilt_count]
+
+
 def generate_mesh(b: Building):
     x, y, c = b.depth / 2, b.width / 2, b.corner_chamfer
     plan = np.array([(i * a, j * d) for i in (-1, 1) for j in (-1, 1)
                      for a, d in ((x - c, y), (x, y - c))])
     scale, base = 1 - b.taper_ratio, b.stilt_height
     eave = base + b.height
-    rise = x * scale * np.tan(np.radians(b.roof_pitch))
+    effective_pitch = 0.0 if b.roof_type in ("flat", "flat_parapet") else b.roof_pitch
+    rise = x * scale * np.tan(np.radians(effective_pitch))
+    if b.roof_type == "hip" and effective_pitch > 0:
+        ridge_half_y = max(0.0, y * scale - x * scale)
+        ridge = [[0.0, -ridge_half_y, eave + rise], [0.0, ridge_half_y, eave + rise]]
+        if ridge_half_y < 1e-6:
+            ridge = [[0.0, 0.0, eave + rise]]
+    else:
+        ridge = [[0.0, j * y * scale, eave + rise] for j in (-1, 1)]
     points = np.vstack([np.column_stack([plan, np.full(8, base)]),
                         np.column_stack([plan * scale, np.full(8, eave)]),
-                        [[0, j * y * scale, eave + rise] for j in (-1, 1)]])
+                        ridge])
     hull = ConvexHull(points)
     faces = hull.simplices.copy()
     a, d, e = points[faces].transpose(1, 0, 2)
@@ -57,11 +96,13 @@ def generate_mesh(b: Building):
     if not base:
         return body
     parts = [body]
-    for i in (-1, 1):
-        for j in (-1, 1):
+    for px, py in _stilt_positions(b):
+        if b.stilt_shape == "circular":
+            leg = trimesh.creation.cylinder(radius=b.column_width / 2, height=base, sections=16)
+        else:
             leg = trimesh.creation.box([b.column_width, b.column_width, base])
-            leg.apply_translation([i * x * 0.5, j * y * 0.5, base / 2])
-            parts.append(leg)
+        leg.apply_translation([px, py, base / 2])
+        parts.append(leg)
     return trimesh.util.concatenate(parts)
 
 
@@ -103,4 +144,3 @@ def solid_grid(mesh, x, y, z):
         i = np.searchsorted(x, a[0] + s[p, q] * u[0] + t[p, q] * v[0])
         hits[i, j[p], k[q]] ^= True
     return np.cumsum(hits[:-1], axis=0, dtype=np.uint16) % 2 == 1
-

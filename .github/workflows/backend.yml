@@ -1,10 +1,10 @@
 name: Backend tests
 on:
   push:
-    branches: [codex/wind-surge-backend, main]
-    paths: ['backend/**', 'config/building_codes.json', '.github/workflows/backend.yml']
+    branches: [codex/wind-surge-backend, main, 'feat/**']
+    paths: ['backend/**', 'config/building_codes.json', 'config/materials_db.json', '.github/workflows/backend.yml']
   pull_request:
-    paths: ['backend/**', 'config/building_codes.json']
+    paths: ['backend/**', 'config/building_codes.json', 'config/materials_db.json']
 permissions:
   contents: read
 jobs:

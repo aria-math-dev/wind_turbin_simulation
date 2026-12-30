@@ -1,68 +1,24 @@
-# Wind and surge screening API
+# MDP Wind & Coastal Surge Engineering API
 
-Run from the repository root with Python 3.11. On Windows use
-`.venv\Scripts\python.exe` in place of `.venv/bin/python` and `py -3.11` to create the environment.
+Run from the repository root with Python 3.11+ (Windows: `.venv\Scripts\python.exe`):
 
 ```sh
-python3.11 -m venv .venv
+python -m venv .venv
 .venv/bin/python -m pip install -r backend/requirements.txt
-.venv/bin/python -m pytest -q -s backend/tests
+.venv/bin/python -m pytest -v -s backend/tests
 .venv/bin/python -m uvicorn backend.main:app --host 127.0.0.1 --port 8000
 ```
 
-`GET /health` returns `{"status":"ok"}`. Open `http://127.0.0.1:8000/docs`
-for the full request schema. Browser access is enabled for `http://localhost:3000`.
+Interactive OpenAPI docs are available at `http://127.0.0.1:8000/docs`.
+Full API contract: [docs/api_contract.md](../docs/api_contract.md) | Assumptions & benchmarks: [docs/assumptions_and_benchmarks.md](../docs/assumptions_and_benchmarks.md) | Physics spec: [docs/physics_spec.md](../docs/physics_spec.md).
 
-## POST /simulate
+## Core Capabilities
 
-```json
-{
-  "building": {
-    "width": 20, "depth": 16, "height": 12, "corner_chamfer": 2,
-    "taper_ratio": 0.25, "roof_pitch": 15, "stilt_height": 3
-  },
-  "wind": {"speed_m_s": 44, "terrain": "coastal"},
-  "surge": {"depth_m": 2, "froude": 0.7, "shear_capacity_kn": 300},
-  "materials": {"glass": "annealed_6mm", "roof": "standing_seam_cyclone_clips"}
-}
-```
-
-`{"building":{}}` uses defaults. The example capacity is illustrative. Supply a project-specific
-capacity for a combined check. Dimensions and chamfer setbacks are metres. Height runs from
-floor to eaves, excluding stilts and gable rise. Taper is the fractional reduction in plan
-dimensions at the eaves. Pitch is in degrees. Wind and water approach along +x (depth).
-Width runs along y, with grade at z = 0 and plan centred at the origin.
-
-For an upload, replace `building` with `"mesh": {"format":"stl","data_base64":"..."}`
-or use `"obj"`. Send the base64 file contents without a data URL prefix. Use a closed
-z-up solid in metres, up to 5,000 triangles and 2,000,000 encoded characters. The solver
-centres the model and places its lowest point at grade. Flow uses the actual mesh.
-Imported load estimates assume an unmitigated ground-bearing envelope and use bounding
-dimensions. No chamfer, taper, stilts or gable parameters are inferred from uploads.
-
-## Interpreting results
-
-- `wind.vectors` rows are [x, y, z, u, v, w] in metres and m/s. A 48 x 32 x 32
-  potential correction diverts a terrain power-law profile around solid cells, followed
-  by a decaying wake deficit. Input speed is the reference gust at 10 m.
-- `wind.surfaces` gives the peak sampled load per zone. `cp` is the external coefficient.
-  `pressure_kpa` includes internal pressure and mitigation. Negative indicates suction.
-  The IS 875 cyclonic small-area load model uses the supplied coefficient tables
-  independently of grid velocities. The envelope retains the initiating glass load and
-  checks positive internal pressure after windward failure.
-- `surge.grid.depth_m[i][j]` corresponds to `x_m[i]` and `y_m[j]` at `elapsed_s`.
-  The 40 x 30 flat-bed shallow-water grid starts at uniform incident depth and advances
-  48 CFL-limited steps with reflecting solids. This is a transient snapshot. The load
-  calculation uses the specified incident depth and Froude speed, independently of
-  local run-up. Base shear sums hydrodynamic drag and unbalanced hydrostatic wall load
-  in kN. Four square supports use explicit projected area. Breaking waves, debris,
-  buoyancy and foundation response are excluded.
-- `risk.critical_zones` lists onset and ultimate exceedances. The screening score is
-  100 times the remaining margin to the worst ultimate limit, clipped to 0-100.
-  Utilization is absolute net pressure divided by material capacity or total base
-  shear divided by supplied shear capacity. With nonzero surge load and no capacity,
-  `surge_assessed` is false and the score covers wind alone.
-
-See [physics assumptions](../docs/physics_spec.md) and [coefficient tables](../config/building_codes.json).
-Coarse cells can miss narrow details. Use these estimates for scenario comparisons only.
-They do not establish structural safety or code compliance.
+- **360-Degree Wind Physics (`backend/wind_solver.py`):** Arbitrary azimuth (`angle_deg`), dual-standard profiles (IS 875 Part 3:2015 & ASCE 7-22), Jacobi-PCG potential-flow solver (`48x32x32`), unscaled internal $C_{pi}$, 3D wind force & overturning moment integration, and 360-degree directional sweeps (`POST /api/v1/wind/sweep`).
+- **Coastal Storm-Surge Loading (`backend/surge_solver.py`):** 2nd-order SSP-RK2 shallow-water run-up solver (`40x30`) with Kurganov-Petrova wet/dry desingularization, circular/square stilt hydrodynamic drag, exact trapezoidal hydrostatic wall load & lever arm, ASCE 7 / FEMA P-55 breaking wave slam, debris impact, buoyancy uplift, and surge overturning moments.
+- **Unified Risk & Overturning Assessment (`backend/risk_engine.py`):** Evaluates cladding/roof utilization, combined 3D vector base shear & overturning moments, optional gravity restoring safety factor (`dead_load_kpa`), risk ratings, and mitigation recommendations.
+- **Material Databases (`backend/materials.py`, `config/materials_db.json`):** Queryable catalog of glass facades, roof panels, and structural stilt systems (`GET/POST /api/v1/materials`).
+- **Simulation History (`backend/storage.py`):** SQLite-backed run persistence (`MDP_DB_PATH` configurable) with filtering and retrieval (`GET/DELETE /api/v1/simulations`).
+- **Design Comparisons (`backend/comparison.py`):** Rank 2–10 inline candidates or saved simulations with percent load reductions and envelope cost deltas (`POST /api/v1/compare`).
+- **Engineering Report APIs (`backend/reporting.py`):** Export structured `json`, `markdown`, or `csv` engineering reports (`GET /api/v1/reports/{id}`, `POST /api/v1/reports`).
+- **Backward Compatibility:** `GET /health` and `POST /simulate` remain 100% compatible with existing frontend clients (`http://localhost:3000`).
