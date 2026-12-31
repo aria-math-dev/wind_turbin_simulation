@@ -10,16 +10,18 @@ import {
   Maximize2,
   Minimize2,
   FileText,
+  Pin,
 } from "lucide-react";
 import HazardPanel from "@/components/HazardPanel";
 import DesignPanel from "@/components/DesignPanel";
 import ReportDrawer from "@/components/ReportDrawer";
 import CompareDashboard from "@/components/CompareDashboard";
 import HistoryPanel from "@/components/HistoryPanel";
-import { fetchMaterials, type CandidateInput } from "@/lib/api";
+import { fetchCapabilities, fetchMaterials, type ApiCapabilities, type CandidateInput } from "@/lib/api";
 import {
   clampChamfer,
   fmt,
+  PRESSURE_LIMIT_KPA,
   initialDesign,
   initialHazard,
   initialMaterials,
@@ -60,7 +62,21 @@ export default function Home() {
   const [expanded, setExpanded] = useState(false);
   const [resetId, resetCamera] = useState(0);
 
+  const [capabilities, setCapabilities] = useState<ApiCapabilities>({
+    historyEnabled: false,
+    maxCompareCandidates: 4,
+  });
+  const canSave = capabilities.historyEnabled;
+  const maxPinned = Math.max(1, Math.min(6, capabilities.maxCompareCandidates - 1));
+
   useEffect(() => {
+    fetchCapabilities()
+      .then((caps) => {
+        setCapabilities(caps);
+        const capPinned = Math.max(1, Math.min(6, caps.maxCompareCandidates - 1));
+        setPinned((prev) => prev.slice(-capPinned));
+      })
+      .catch(() => setCapabilities({ historyEnabled: false, maxCompareCandidates: 4 }));
     fetchMaterials()
       .then(setCatalog)
       .catch(() => {
@@ -72,7 +88,6 @@ export default function Home() {
   const input = requestFor(design, hazard, capVal, materials, upload);
   const { result, pending, error, errorMessage, retry } = useSimulation(input);
   const loads = result && metrics(result);
-  const pressures = result?.wind.surfaces.map((s) => s.pressure_kpa) ?? [];
 
   function reset() {
     setDesign(initialDesign);
@@ -86,8 +101,14 @@ export default function Home() {
   }
 
   function pinCurrent(name: string) {
+    if (upload) return;
+    const raw = name.trim();
+    const label =
+      !raw || raw.toLowerCase() === "current configuration"
+        ? `Variant ${pinned.length + 1}`
+        : raw.slice(0, 80);
     const candidate: CandidateInput = {
-      name,
+      name: label,
       building: {
         width: design.width,
         depth: design.depth,
@@ -103,7 +124,7 @@ export default function Home() {
       },
       materials: { ...materials },
     };
-    setPinned((prev) => [...prev.filter((item) => item.name !== name), candidate].slice(-6));
+    setPinned((prev) => [...prev.filter((item) => item.name !== label), candidate].slice(-maxPinned));
   }
 
   function removePinned(name: string) {
@@ -131,6 +152,7 @@ export default function Home() {
     setHazard({
       speed: Math.round(rec.request.wind.speed_m_s * 3.6),
       angle: rec.request.wind.angle_deg ?? 0,
+      surgeAngle: rec.request.surge.angle_deg ?? null,
       terrain: rec.request.wind.terrain,
       depth: rec.request.surge.depth_m,
       froude: rec.request.surge.froude ?? 0.7,
@@ -156,12 +178,17 @@ export default function Home() {
           <button aria-pressed={tab === "studio"} onClick={() => setTab("studio")}>
             Viewport
           </button>
-          <button aria-pressed={tab === "compare"} onClick={() => setTab("compare")}>
+          <button
+            disabled={!!upload}
+            title={upload ? "Comparison requires a parametric design" : undefined}
+            aria-pressed={tab === "compare"}
+            onClick={() => setTab("compare")}
+          >
             Compare{pinned.length ? ` (${pinned.length})` : ""}
           </button>
-          <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
+          {canSave && <button aria-pressed={tab === "history"} onClick={() => setTab("history")}>
             History
-          </button>
+          </button>}
         </nav>
 
         <div className="topbar-right">
@@ -174,10 +201,15 @@ export default function Home() {
           <button
             className="btn"
             aria-label="Pin current design to comparison"
-            title="Pin current design to Compare tab"
-            disabled={!!upload || pinned.length >= 6}
+            title={
+              upload
+                ? "Comparison requires a parametric design"
+                : `Pin current design to Compare tab (${pinned.length}/${maxPinned})`
+            }
+            disabled={!!upload || pinned.length >= maxPinned}
             onClick={() => pinCurrent(`Variant ${pinned.length + 1}`)}
           >
+            <Pin size={13} />
             <span className="reset-label">Pin</span>
           </button>
           <button
@@ -191,6 +223,7 @@ export default function Home() {
           </button>
           <button
             className="btn btn-primary report-btn"
+            aria-label="Report"
             disabled={!result || pending}
             onClick={() => setReport(true)}
           >
@@ -263,14 +296,14 @@ export default function Home() {
                 {view.heat && result ? (
                   <div className="legend">
                     <div className="legend-head">
-                      <span>Net Surface Pressure</span>
+                      <span>Pressure estimate</span>
                       <span className="mono">kPa</span>
                     </div>
                     <div className="spectrum-rdbu" />
                     <div className="legend-ticks">
-                      <span>+{fmt(Math.max(0, ...pressures), 2)} push</span>
+                      <span>≥ +{PRESSURE_LIMIT_KPA} push</span>
                       <span>0.00</span>
-                      <span>{fmt(Math.min(0, ...pressures), 2)} suction</span>
+                      <span>≤ −{PRESSURE_LIMIT_KPA} suction</span>
                     </div>
                   </div>
                 ) : (
@@ -353,6 +386,8 @@ export default function Home() {
           capacity={capVal}
           input={input}
           pinned={pinned}
+          maxPinned={maxPinned}
+          maxCandidates={capabilities.maxCompareCandidates}
           onPinCurrent={pinCurrent}
           onRemovePinned={removePinned}
           onSelectAngle={(angle) => {
@@ -362,7 +397,7 @@ export default function Home() {
         />
       )}
 
-      {tab === "history" && <HistoryPanel currentInput={input} onLoad={loadSaved} />}
+      {canSave && tab === "history" && <HistoryPanel currentInput={input} onLoad={loadSaved} />}
 
       <footer className="statusbar">
         <span>

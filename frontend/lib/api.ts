@@ -11,14 +11,42 @@ import type {
   WindSweepResult,
 } from "./model";
 
+function request(url: string, options?: RequestInit) {
+  return fetch(url, { ...options, signal: AbortSignal.timeout(20000) });
+}
+
+export type ApiCapabilities = {
+  historyEnabled: boolean;
+  maxCompareCandidates: number;
+};
+
+export async function fetchCapabilities(): Promise<ApiCapabilities> {
+  const response = await request("/api/v1/meta");
+  if (!response.ok) return { historyEnabled: false, maxCompareCandidates: 4 };
+  const meta = await response.json();
+  const canSave = meta.history_enabled === true;
+  const rawMax = meta.max_compare_candidates;
+  const maxCompareCandidates =
+    typeof rawMax === "number" && Number.isFinite(rawMax)
+      ? Math.max(2, Math.min(10, Math.floor(rawMax)))
+      : canSave
+        ? 10
+        : 4;
+  return { historyEnabled: canSave, maxCompareCandidates };
+}
+
+export async function historyEnabled(): Promise<boolean> {
+  return (await fetchCapabilities()).historyEnabled;
+}
+
 export async function fetchMaterials(): Promise<MaterialsCatalog> {
-  const res = await fetch("/api/v1/materials");
+  const res = await request("/api/v1/materials");
   if (!res.ok) throw new Error("Failed to load materials catalog");
   return res.json();
 }
 
 export async function saveSimulation(input: RequestBody, label: string): Promise<Result> {
-  const res = await fetch("/api/v1/simulate", {
+  const res = await request("/api/v1/simulate", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ ...input, label, save_history: true }),
@@ -36,19 +64,19 @@ export async function listSimulations(params?: {
   if (params?.terrain) qs.set("terrain", params.terrain);
   if (params?.breached !== undefined) qs.set("breached", String(params.breached));
   if (params?.limit) qs.set("limit", String(params.limit));
-  const res = await fetch("/api/v1/simulations" + (qs.size ? "?" + qs.toString() : ""));
+  const res = await request("/api/v1/simulations" + (qs.size ? "?" + qs.toString() : ""));
   if (!res.ok) throw new Error("Failed to load simulation history");
   return res.json();
 }
 
 export async function getSimulation(id: string): Promise<SavedSimulationRecord> {
-  const res = await fetch("/api/v1/simulations/" + encodeURIComponent(id));
+  const res = await request("/api/v1/simulations/" + encodeURIComponent(id));
   if (!res.ok) throw new Error("Simulation not found");
   return res.json();
 }
 
 export async function deleteSimulation(id: string): Promise<void> {
-  const res = await fetch("/api/v1/simulations/" + encodeURIComponent(id), { method: "DELETE" });
+  const res = await request("/api/v1/simulations/" + encodeURIComponent(id), { method: "DELETE" });
   if (!res.ok) throw new Error("Failed to delete simulation");
 }
 
@@ -76,7 +104,7 @@ export async function compareCandidates(
   capacity: number | null,
   include360Sweep = false,
 ): Promise<CompareResult> {
-  const res = await fetch("/api/v1/compare", {
+  const res = await request("/api/v1/compare", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -89,6 +117,7 @@ export async function compareCandidates(
       },
       surge: {
         depth_m: hazard.depth,
+        angle_deg: hazard.surgeAngle,
         froude: hazard.froude,
         shear_capacity_kn: capacity,
         moment_capacity_kn_m: hazard.moment_capacity_kn_m,
@@ -104,7 +133,7 @@ export async function compareCandidates(
 }
 
 export async function compareSavedSimulations(simulationIds: string[]): Promise<CompareResult> {
-  const res = await fetch("/api/v1/compare", {
+  const res = await request("/api/v1/compare", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ simulation_ids: simulationIds }),
@@ -117,7 +146,7 @@ export async function runWindSweep(input: RequestBody, stepDeg = 30): Promise<Wi
   const payload = input.mesh
     ? { mesh: input.mesh, wind: input.wind, materials: input.materials, step_deg: stepDeg }
     : { building: input.building, wind: input.wind, materials: input.materials, step_deg: stepDeg };
-  const res = await fetch("/api/v1/wind/sweep", {
+  const res = await request("/api/v1/wind/sweep", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify(payload),
@@ -130,7 +159,7 @@ export async function fetchBackendReport(
   input: RequestBody,
   format: "json" | "markdown" | "csv",
 ): Promise<string> {
-  const res = await fetch("/api/v1/reports", {
+  const res = await request("/api/v1/reports", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ simulation: input, format }),

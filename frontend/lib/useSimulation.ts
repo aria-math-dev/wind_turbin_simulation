@@ -65,7 +65,7 @@ export function useSimulation(input: RequestBody) {
 
   const error = failed?.key === key;
   return {
-    result: error ? undefined : last?.result,
+    result: !error && last?.key === key ? last.result : undefined,
     pending: !error && last?.key !== key,
     error,
     errorMessage: error ? failed.message : "",

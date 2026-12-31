@@ -1,0 +1,8 @@
+*
+!backend/
+backend/*
+!backend/*.py
+!backend/requirements.txt
+!config/
+config/*
+!config/*.json

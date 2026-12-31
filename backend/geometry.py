@@ -109,6 +109,8 @@ def generate_mesh(b: Building):
 def load_mesh(upload: Upload):
     try:
         data = b64decode(upload.data_base64, validate=True)
+        if len(data) > 1_400_000:
+            raise ValueError("Upload exceeds 1.4 MB")
         mesh = trimesh.load_mesh(BytesIO(data), file_type=upload.format,
                                  skip_materials=True, resolver=None)
         if not 4 <= len(mesh.faces) <= 5000 or not np.isfinite(mesh.vertices).all():

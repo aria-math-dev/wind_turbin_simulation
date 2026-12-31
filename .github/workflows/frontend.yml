@@ -1,20 +1,22 @@
 name: Frontend
 on:
   push:
-    paths: ['frontend/**', 'backend/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', 'backend/**', 'config/**', '.github/workflows/frontend.yml']
   pull_request:
-    paths: ['frontend/**', 'backend/**', '.github/workflows/frontend.yml']
+    paths: ['frontend/**', 'backend/**', 'config/**', '.github/workflows/frontend.yml']
 permissions:
   contents: read
 jobs:
   build:
+    env:
+      MDP_DB_PATH: ":memory:"
+      OPENBLAS_NUM_THREADS: "1"
+      NEXT_TELEMETRY_DISABLED: "1"
     runs-on: ubuntu-latest
     timeout-minutes: 10
     defaults:
       run:
         working-directory: frontend
-    env:
-      NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@v6
         with:

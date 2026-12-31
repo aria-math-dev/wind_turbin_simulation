@@ -612,7 +612,8 @@ input[type="range"]::-moz-range-thumb {
 .viewport {
   position: relative;
   background: #e8ecf1;
-  min-height: 440px;
+  /* The grid owns the responsive row height, including short phone screens. */
+  min-height: 0;
   overflow: hidden;
 }
 

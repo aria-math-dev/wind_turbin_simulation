@@ -67,6 +67,10 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
     setError("");
     try {
       const rec = await getSimulation(id);
+      if (!rec.request.building) {
+        setError("This older upload has no saved geometry. Reopen the original file in the viewport.");
+        return;
+      }
       onLoad(rec);
     } catch {
       setError("Failed to load saved simulation.");
@@ -90,7 +94,7 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
       <div className="page-head">
         <div>
           <h1>Saved Load Cases</h1>
-          <p className="hint mt-1">Store simulation snapshots, filter by exposure, and reload into the viewport.</p>
+          <p className="hint mt-1">{currentInput.mesh ? "Mesh files are never saved. Export a report from the viewport." : "Save parametric designs, filter by exposure and reload a case."}</p>
         </div>
         <div className="flex items-center gap-2 flex-wrap">
           <input
@@ -100,7 +104,7 @@ export default function HistoryPanel({ currentInput, onLoad }: Props) {
             value={label}
             onChange={(e) => setLabel(e.target.value)}
           />
-          <button className="btn btn-primary" disabled={busy} onClick={() => void handleSave()}>
+          <button className="btn btn-primary" disabled={busy || !!currentInput.mesh} onClick={() => void handleSave()}>
             Save current case
           </button>
           <select

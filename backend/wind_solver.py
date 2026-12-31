@@ -184,9 +184,15 @@ def flow_field(mesh, wind: Wind):
             "final_residual": round(final_res, 6),
             "relative_residual": round(rel_res, 6),
             "max_divergence_1_s": round(max_div, 6),
-            "converged": bool(rel_res < 1e-2 or init_res <= 1e-12),
+            "converged": bool(rel_res < 1e-3 and max_div < 1e-2),
         },
     }
+
+
+def integrate_faces(mesh, pressure_kpa):
+    """Signed pressure positive inward. Return kN and kN m about the origin at grade."""
+    loads = -(pressure_kpa * mesh.area_faces)[:, None] * mesh.face_normals
+    return loads.sum(axis=0), np.cross(mesh.triangles_center, loads).sum(axis=0)
 
 
 def surface_pressures(mesh, building, wind: Wind, glass: str, imported: bool = False):
@@ -195,7 +201,6 @@ def surface_pressures(mesh, building, wind: Wind, glass: str, imported: bool = F
     angle = float(wind.angle_deg) % 360.0
     local_mesh = rotate_mesh_z(mesh, -angle)
 
-    world_normals = mesh.face_normals
     world_centers = mesh.triangles_center
     local_normals = local_mesh.face_normals
     local_centers = local_mesh.triangles_center
@@ -285,7 +290,7 @@ def surface_pressures(mesh, building, wind: Wind, glass: str, imported: bool = F
         internal = CP["internal_pressure"]["asce7_gcpi"]
         enclosed = internal["enclosed"]
         breached_cpi = internal["partially_enclosed_breached"]
-        global_area_factor = 1.0
+        global_adjustment = asce["directionality_factor_kd"]["buildings_mwfrs"] * asce["gust_effect_factor_rigid_G"]
     else:
         code = CODES["wind_codes"]["is875_part3"]
         pressure_pa = PHYS["is875_pressure_coeff_si"] * v_eval ** 2
@@ -295,7 +300,9 @@ def surface_pressures(mesh, building, wind: Wind, glass: str, imported: bool = F
         internal = CP["internal_pressure"]["is875_cpi"]
         enclosed = internal["enclosed_low_permeability"]
         breached_cpi = internal["breached_dominant_opening"]
-        global_area_factor = code["area_averaging_factor_ka"]["gt_100_m2"]
+        global_adjustment = max(code["min_design_pressure_ratio"], code["combination_factor_kc"] *
+                                code["directionality_factor_kd"]["cyclonic_region"] *
+                                code["area_averaging_factor_ka"]["gt_100_m2"])
 
     base_design_kpa = pressure_pa * adjustment / 1000.0
     net_inward = (cp_pos * ext_mult(cp_pos) + enclosed) * base_design_kpa
@@ -324,17 +331,23 @@ def surface_pressures(mesh, building, wind: Wind, glass: str, imported: bool = F
         })
 
     # Integrate 3D wind forces (kN) and overturning moments (kN*m) over active triangle centroids.
-    tri_active = active[::n_per_tri]
-    tri_net_kpa = net[::n_per_tri] * global_area_factor
-    tri_areas = mesh.area_faces
-    # Positive pressure pushes inward (-normal); negative suction pulls outward (+normal).
-    tri_forces = np.where(
-        tri_active[:, None],
-        -tri_net_kpa[:, None] * tri_areas[:, None] * world_normals,
-        0.0,
-    )
-    total_force = np.sum(tri_forces, axis=0)
-    total_moment = np.sum(np.cross(world_centers, tri_forces), axis=0)
+    # One coherent external loading case, independent of the local cladding
+    # envelope and breach check. Use the first sample (face centroid) only.
+    centers = slice(None, None, n_per_tri)
+    on_roof = roof[centers]
+    lee_cp = interpolate(walls["leeward_by_L_over_B"], "L_over_B", eff_depth / eff_width, "mwfrs")
+    wall_cp = np.select([front[centers], lee_wall[centers]],
+                        [walls["windward"]["mwfrs"], lee_cp], default=walls["side"]["mwfrs"])
+    if pitched:
+        roof_cp = np.where(nx_l[centers] < -1e-8, w_min, lee_r)
+    else:
+        roof_cp = np.select([run[centers] <= height / 2, run[centers] <= height],
+                            [flat["windward_edge_zone2"]["mwfrs"], flat["interior_zone1"]["mwfrs"]],
+                            default=flat["leeward_zone1_prime"]["mwfrs"])
+    exterior_cp = np.where(on_roof, roof_cp, wall_cp)
+    modifier = np.where(on_roof & (exterior_cp <= 0), m_uplift[centers], m_drag[centers])
+    global_pressure = exterior_cp * modifier * pressure_pa[centers] * global_adjustment / 1000.0
+    total_force, total_moment = integrate_faces(mesh, np.where(active[centers], global_pressure, 0.0))
 
     rad = np.radians(angle)
     dir_vec = np.array([np.cos(rad), np.sin(rad), 0.0])
@@ -355,6 +368,7 @@ def surface_pressures(mesh, building, wind: Wind, glass: str, imported: bool = F
         "angle_deg": round(angle, 2),
         "standard": wind.standard,
         "surfaces": results,
+        "global_load_model": "external_mwfrs_centroid_v1",
         "breached": breach,
         "peak_suction_kpa": round(peak_suction_kpa, 4),
         "peak_pressure_kpa": round(peak_pressure_kpa, 4),

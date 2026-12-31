@@ -51,6 +51,7 @@ export default function ReportDrawer({ input, angle, result, close }: Props) {
     ["Buoyancy uplift", `${fmt(surge.buoyancy_kn ?? 0, 0)} kN`],
     ["Peak surge depth", `${fmt(surge.grid.max_depth_m, 2)} m`],
     ["Wind speed / azimuth", `${fmt(input.wind.speed_m_s * 3.6, 0)} km/h @ ${fmt(wind.angle_deg ?? angle, 0)}°`],
+    ["Surge direction", fmt(surge.angle_deg ?? angle, 0) + "°"],
     ["Wind code basis", (wind.standard ?? input.wind.standard).toUpperCase()],
   ];
   if (summary?.overturning_safety_factor !== null && summary?.overturning_safety_factor !== undefined) {

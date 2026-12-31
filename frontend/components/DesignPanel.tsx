@@ -91,8 +91,8 @@ export default function DesignPanel({
       setUploadError("Expected a closed .stl or .obj mesh (metres, Z-up).");
       return;
     }
-    if (file.size > MAX_UPLOAD_BYTES) {
-      setUploadError("File exceeds 1.4 MB limit.");
+    if (!file.size || file.size > MAX_UPLOAD_BYTES) {
+      setUploadError("Choose a non-empty STL/OBJ file up to 1.4 MB.");
       return;
     }
     const buf = await file.arrayBuffer();
@@ -132,7 +132,7 @@ export default function DesignPanel({
                 ? "Awaiting solver"
                 : count
                   ? `${count} limit exceedance${count > 1 ? "s" : ""}`
-                  : "Within limits"}
+                  : "No flagged zones"}
           </span>
           <span>
             {risk ? (risk.surge_assessed ? "Wind + Surge" : "Wind only") : "—"}
@@ -146,10 +146,11 @@ export default function DesignPanel({
             </strong>
           </div>
         )}
+        <p className="hint mt-2">Educational estimates only. The index measures modelled capacity margins. Connections, foundations and structural safety remain unverified.</p>
       </div>
 
       <details className="section" open>
-        <summary>Geometry</summary>
+        <summary>Geometry and mesh</summary>
         <div className="section-body">
           {upload ? (
             <div className="upload-chip">

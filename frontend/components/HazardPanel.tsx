@@ -95,6 +95,15 @@ export default function HazardPanel({
             format={(v) => v.toFixed(1) + " m"}
             change={(depth) => set({ depth })}
           />
+          <label className="check-row">
+            <input type="checkbox" checked={value.surgeAngle === null}
+              onChange={(e) => set({ surgeAngle: e.target.checked ? null : value.angle })} />
+            Surge follows wind
+          </label>
+          {value.surgeAngle !== null && (
+            <Slider label="Surge angle" max={360} step={1} value={value.surgeAngle}
+              format={(v) => v + "°"} change={(surgeAngle) => set({ surgeAngle })} />
+          )}
           <Slider
             label="Froude coefficient"
             min={0.5}

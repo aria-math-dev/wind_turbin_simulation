@@ -2,7 +2,7 @@ import * as T from "three";
 import { ConvexGeometry } from "three/examples/jsm/geometries/ConvexGeometry.js";
 import { STLLoader } from "three/examples/jsm/loaders/STLLoader.js";
 import { OBJLoader } from "three/examples/jsm/loaders/OBJLoader.js";
-import { clampChamfer, type Design, type MeshUpload, type Surface } from "./model";
+import { PRESSURE_LIMIT_KPA, clampChamfer, type Design, type MeshUpload, type Surface } from "./model";
 
 const blueDeep = new T.Color("#1d4ed8");
 const blueMid = new T.Color("#93c5fd");
@@ -125,8 +125,8 @@ export function buildingGeometry(b: Design, surfaces: Surface[], angleDeg = 0): 
 
   const hull = new ConvexGeometry(points);
   const pMap = Object.fromEntries(surfaces.map((row) => [row.zone, row.pressure_kpa]));
-  const compression = Math.max(0.55, ...surfaces.map((row) => row.pressure_kpa));
-  const suction = Math.max(0.55, ...surfaces.map((row) => -row.pressure_kpa));
+  const compression = PRESSURE_LIMIT_KPA;
+  const suction = PRESSURE_LIMIT_KPA;
   const strip = Math.max(0.1 * b.width, c);
   const color = new T.Color();
 
@@ -294,8 +294,8 @@ export function uploadedMeshGeometry(
 
   const normals = geometry.getAttribute("normal");
   const colors = new Float32Array(pos.count * 3);
-  const compression = Math.max(0.55, ...surfaces.map((row) => row.pressure_kpa));
-  const suction = Math.max(0.55, ...surfaces.map((row) => -row.pressure_kpa));
+  const compression = PRESSURE_LIMIT_KPA;
+  const suction = PRESSURE_LIMIT_KPA;
   const idwSamples = surfaces.map((row) => ({
     pos: solverToThree(row.point_m),
     p: row.pressure_kpa,

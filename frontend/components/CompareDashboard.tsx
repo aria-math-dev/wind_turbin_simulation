@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Plus, RefreshCw, Trash2 } from "lucide-react";
 import { compareCandidates, runWindSweep, type CandidateInput } from "@/lib/api";
 import {
@@ -22,6 +22,8 @@ type Props = {
   capacity: number | null;
   input: RequestBody;
   pinned: CandidateInput[];
+  maxPinned?: number;
+  maxCandidates?: number;
   onPinCurrent: (name: string) => void;
   onRemovePinned: (name: string) => void;
   onSelectAngle?: (angle: number) => void;
@@ -109,6 +111,8 @@ export default function CompareDashboard({
   capacity,
   input,
   pinned,
+  maxPinned = 6,
+  maxCandidates = 10,
   onPinCurrent,
   onRemovePinned,
   onSelectAngle,
@@ -122,8 +126,10 @@ export default function CompareDashboard({
   const [pinName, setPinName] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
+  const reqIdRef = useRef(0);
 
   async function runComparison(customPinned = pinned, withRefs = includeRefs) {
+    const reqId = ++reqIdRef.current;
     setLoading(true);
     setError("");
     try {
@@ -193,31 +199,43 @@ export default function CompareDashboard({
         ...customPinned,
         ...(withRefs || customPinned.length === 0 ? refs : []),
       ];
-      // Deduplicate by name and cap at backend limit of 10
+      // Deduplicate by name, ensure at least 2 distinct designs, and respect active API limit.
       const seen = new Set<string>();
-      const candidates = pool.filter((c) => {
+      const unique = pool.filter((c) => {
         if (seen.has(c.name)) return false;
         seen.add(c.name);
         return true;
-      }).slice(0, 10);
+      });
+      if (unique.length < 2) {
+        for (const ref of refs) {
+          if (!seen.has(ref.name)) {
+            seen.add(ref.name);
+            unique.push(ref);
+            break;
+          }
+        }
+      }
+      const candidates = unique.slice(0, Math.max(2, maxCandidates));
 
       const [compRes, sweepRes] = await Promise.all([
         compareCandidates(candidates, hazard, capacity, true),
         runWindSweep(input, 30),
       ]);
+      if (reqId !== reqIdRef.current) return;
       setComparison(compRes);
       setSweep(sweepRes);
     } catch {
+      if (reqId !== reqIdRef.current) return;
       setError("Comparison service unavailable. Verify the simulation API is reachable.");
     } finally {
-      setLoading(false);
+      if (reqId === reqIdRef.current) setLoading(false);
     }
   }
 
   useEffect(() => {
     void runComparison(pinned, includeRefs);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pinned, includeRefs]);
+  }, [pinned, includeRefs, maxCandidates]);
 
   const maxMoment = comparison
     ? Math.max(1, ...comparison.rankings.map((r) => r.combined_overturning_moment_kn_m))
@@ -241,13 +259,21 @@ export default function CompareDashboard({
           <input
             type="text"
             className="cad-input"
+            aria-label="Pin current design name"
             placeholder="Pin current design as…"
             value={pinName}
             onChange={(e) => setPinName(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter" && pinned.length < maxPinned) {
+                const label = pinName.trim() || `Variant ${pinned.length + 1}`;
+                onPinCurrent(label);
+                setPinName("");
+              }
+            }}
           />
           <button
             className="btn"
-            disabled={pinned.length >= 6}
+            disabled={pinned.length >= maxPinned}
             onClick={() => {
               const label = pinName.trim() || `Variant ${pinned.length + 1}`;
               onPinCurrent(label);
@@ -282,7 +308,7 @@ export default function CompareDashboard({
         <div className="card">
           <div className="flex items-center justify-between gap-2 flex-wrap mb-3">
             <h2 className="card-title">
-              Envelope Variant Ranking ({pinned.length} pinned)
+              Envelope Variant Ranking ({pinned.length}/{maxPinned} pinned)
             </h2>
             {comparison && <span className="badge-ok">Top Ranked: {comparison.recommended}</span>}
           </div>

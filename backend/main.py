@@ -7,6 +7,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import PlainTextResponse
 from pydantic import Field, model_validator
 
+from .limits import BodyLimit
 from .comparison import CompareRequest, compare_designs
 from .geometry import Building, Inputs, Upload, generate_mesh, load_mesh
 from .materials import MATERIALS_DB, CustomMaterialRequest, MaterialCategory
@@ -27,6 +28,7 @@ app = FastAPI(
         "design comparisons, and engineering report APIs."
     ),
 )
+app.add_middleware(BodyLimit)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["http://localhost:3000"],
@@ -82,6 +84,8 @@ def _resolve_geometry(building: Building | None, mesh_upload: Upload | None):
 
 
 def _run_simulation(request: Simulation, persist: bool) -> dict:
+    if persist and request.mesh is not None:
+        raise HTTPException(422, "History accepts parametric designs only. Export a report for uploaded meshes.")
     mesh, b, imported = _resolve_geometry(request.building, request.mesh)
     wind = solve_wind(mesh, b, request.wind, request.materials.glass, imported)
     surge = solve_surge(mesh, b, request.surge, wind_angle_deg=request.wind.angle_deg)
@@ -111,6 +115,8 @@ def health():
 @app.get("/api/v1/meta")
 def meta():
     return {
+        "history_enabled": True,
+        "max_compare_candidates": 10,
         "api_version": API_VERSION,
         "standards": ["IS 875 (Part 3):2015", "ASCE 7-22", "FEMA P-55"],
         "solvers": {
@@ -144,9 +150,8 @@ def simulate(request: Simulation):
 
 @app.post("/api/v1/simulate")
 def simulate_v1(request: Simulation):
-    # v1 endpoint persists to simulation history by default unless explicitly opted out via save_history=False?
-    # Respect request.save_history when explicitly False, or persist by default on v1.
-    persist = True if "save_history" not in request.model_fields_set else request.save_history
+    # The v1 history endpoint defaults to persistence for reproducible parametric requests.
+    persist = request.mesh is None if "save_history" not in request.model_fields_set else request.save_history
     return _run_simulation(request, persist=persist)
 
 
@@ -251,7 +256,7 @@ def get_report(
 def generate_report(request: ReportRequest):
     result = _run_simulation(request.simulation, persist=request.simulation.save_history)
     report = build_json_report(
-        request.simulation.model_dump(exclude={"mesh"}),
+        request.simulation.model_dump(),
         result,
         simulation_id=result.get("simulation_id"),
         label=request.simulation.label,

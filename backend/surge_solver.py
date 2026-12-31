@@ -59,7 +59,9 @@ def _divergence(q, solid, axis, inlet):
     fl, sl = _flux(left, axis)
     fr, sr = _flux(right, axis)
     flux = (fl + fr - np.maximum(sl, sr)[..., None] * (right - left)) / 2.0
-    return np.moveaxis(np.diff(flux, axis=0), 0, axis)
+    # Signed inflow through the outer faces, per metre of orthogonal width.
+    net_in = np.sum(flux[0, :, 0] - flux[-1, :, 0])
+    return np.moveaxis(np.diff(flux, axis=0), 0, axis), float(net_in)
 
 
 def shallow_water(mesh, building, surge: Surge, angle_deg: float = 0.0):
@@ -87,8 +89,12 @@ def shallow_water(mesh, building, surge: Surge, angle_deg: float = 0.0):
     stable = True
     inlet_rate = (speed + np.sqrt(G * depth)) / dx
 
+    net_inflow = 0.0
+
     def rhs(q):
-        return -(_divergence(q, solid, 0, inlet) / dx + _divergence(q, solid, 1, inlet) / dy)
+        div_x, flux_x = _divergence(q, solid, 0, inlet)
+        div_y, flux_y = _divergence(q, solid, 1, inlet)
+        return -(div_x / dx + div_y / dy), flux_x * dy + flux_y * dx
 
     if depth > H_DRY:
         for _ in range(40):
@@ -107,14 +113,17 @@ def shallow_water(mesh, building, surge: Surge, angle_deg: float = 0.0):
             dt = 0.40 / max_rate
             min_dt = min(min_dt, dt)
             # 2nd-order SSP-RK2 (Heun) stage 1 & stage 2
-            stage1 = state + dt * rhs(state)
+            k1, in1 = rhs(state)
+            stage1 = state + dt * k1
             stage1[solid | (stage1[..., 0] <= H_DRY)] = 0.0
-            next_state = 0.5 * (state + stage1 + dt * rhs(stage1))
+            k2, in2 = rhs(stage1)
+            next_state = 0.5 * (state + stage1 + dt * k2)
             if not np.isfinite(next_state).all():
                 stable = False
                 break
             next_state[solid | (next_state[..., 0] <= H_DRY)] = 0.0
             state = next_state
+            net_inflow += 0.5 * dt * (in1 + in2)
             elapsed += dt
             steps += 1
 
@@ -132,6 +141,10 @@ def shallow_water(mesh, building, surge: Surge, angle_deg: float = 0.0):
             "steps": steps,
             "min_dt_s": 0.0 if not np.isfinite(min_dt) else round(float(min_dt), 6),
             "max_froude_local": round(float(max_fr_local), 4),
+            "initial_volume_m3": initial_volume,
+            "final_volume_m3": final_volume,
+            "net_boundary_inflow_m3": net_inflow,
+            "mass_balance_error": abs(final_volume - initial_volume - net_inflow) / max(initial_volume, 1e-9),
             "mass_ratio": round(float(mass_ratio), 4),
             "stable": bool(stable),
         },
